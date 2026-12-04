@@ -44,7 +44,9 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - Play side: hole side (runs), sprint/boot side, bubble side; slide concepts use `slideToward` (one value).
 - Every block (line, TEs, backs, receivers) stores its target defender id from `js/data/defense.js`; double teams store
   the DL + the climber's linebacker; defenders left alone on purpose go in `play.unblocked`. Texts always name the target.
-- Attached TEs without a route copy the block of the tackle next to them.
+- Attached TEs without a route copy the block of the tackle next to them, unless the concept has a `te` rule.
+- `ol-rules.js` names targets with selectors (end, playEnd, playLB, backLB, nearLB, holeLB, or a defender label);
+  `line.js` only interprets them — no per-call code. A QB read (`read`) is marked "unblocked (read)" in red.
 
 ## Assignment texts
 - Plain language a new player understands ("Run 5 yards, then turn in"), not coach shorthand.

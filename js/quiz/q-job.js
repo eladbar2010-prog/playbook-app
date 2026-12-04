@@ -38,9 +38,9 @@
 
   /* Linemen: the answers are block TYPES. Wrong answers use other block types, with defenders
    * and teammates from this play so they read like real jobs. */
-  const OL_KEYS = ['ol.drive', 'ol.down', 'ol.reach', 'ol.seal', 'ol.double', 'ol.climb',
-    'ol.pull.trap', 'ol.pull.holeLB', 'ol.pull.playEnd', 'ol.pull.lead', 'ol.slide'];
-  const family = k => (k === 'ol.doubleStay' ? 'ol.double' : k);
+  const OL_KEYS = ['ol.drive', 'ol.down', 'ol.reach', 'ol.seal', 'ol.hinge', 'ol.double', 'ol.climb',
+    'ol.pull.trap', 'ol.pull.hole', 'ol.pull.kick', 'ol.pull.lead', 'ol.slide'];
+  const family = k => ({ 'ol.doubleStay': 'ol.double', 'ol.driveRun': 'ol.drive' }[k] || k);
   function lineJobs(play, pos) {
     const a = play.assign[pos], correct = jobOf(play, pos);
     const defs = play.defOrder.filter(id => play.defense[id].kind !== 'db');

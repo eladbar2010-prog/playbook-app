@@ -176,7 +176,8 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .def-full .df .lbl { fill: #7f1d1d; }
 .def-off .defense, .def-off .targets { display: none; }
 .field .unbl { display: none; pointer-events: none; }
-.view-box.def-full .unbl { display: inline; }
+.view-box.def-full .unbl, .field-svg:not(.def-off) .unbl.read { display: inline; }
+.unbl.read text { fill: #ff3b30; }
 .unbl text { fill: #ffd1d1; font-weight: 700; font-family: system-ui, sans-serif; }
 .tg-ring { fill: none; stroke: #ff3b30; stroke-width: .38; }
 .tg-ring.then { stroke-dasharray: .55 .3; }

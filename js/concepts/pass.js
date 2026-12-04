@@ -57,7 +57,19 @@
       done.push(id);
     };
     if (slots.order) {
-      list.forEach((id, i) => { if (slots.order[i]) give(id, slots.order[i], s); });
+      // attachedRoutes: the first attached end on each side takes that side's route (BOOT: play side
+      // flat, other side crosser); the other runners take the remaining routes in slot order.
+      let order = slots.order.slice(), rest = list;
+      if (slots.attachedRoutes) {
+        [['play', s], ['back', -s]].forEach(([k, side]) => {
+          const name = slots.attachedRoutes[k], id = rest.find(i => P[i].attached && sgn(P[i].x) === side);
+          if (!name || !id) return;
+          give(id, name, s);
+          rest = rest.filter(i => i !== id);
+          order.splice(order.indexOf(name), 1);
+        });
+      }
+      rest.forEach((id, i) => { if (order[i]) give(id, order[i], s); });
     } else if (slots.each) {
       list.forEach(id => give(id, slots.each, own(id)));
     } else if (slots.ends) {
@@ -81,15 +93,17 @@
     play.ball = [{ t: 0, who: 'C' }, { t: 0.08, who: 'QB' }];
   }
 
-  // Backs without a route: stay in and protect the QB (T and F on opposite sides).
+  // Backs without a route: stay in and protect the QB. T protects the side away from the call
+  // (the other side); F protects his own side, or the call side when T is already on his.
   function protect(play) {
-    const P = play.players, fb = K.fBack(P);
-    const side = fb ? -sgn(P[fb].x) || 1 : -play.strength;
-    ['T', fb].forEach(id => {
-      if (!id || !P[id] || play.assign[id]) return;
-      const s = id === 'T' ? side : sgn(P[id].x) || -side;
-      K.blockTo(play, id, pt(s * 2.5, -3.2), 'asg.protect', null, 0.4);
-    });
+    const P = play.players, fb = K.fBack(P), tSide = -play.strength;
+    const tProtects = P.T && !play.assign.T;
+    if (tProtects) K.blockTo(play, 'T', pt(tSide * 2.5, -3.2), 'asg.protect', null, 0.4);
+    if (fb && P[fb] && !play.assign[fb]) {
+      let fs = sgn(P[fb].x) || -tSide;
+      if (tProtects && fs === tSide) fs = -tSide;
+      K.blockTo(play, fb, pt(fs * 2.5, -3.2), 'asg.protect', null, 0.4);
+    }
   }
 
   const finishLine = (play, cfg) => K.unassigned(play).forEach(id => K.genericBlock(play, id, cfg));

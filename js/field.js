@@ -129,7 +129,7 @@
   function unblockedMarkup(play) {
     return (play.unblocked || []).map(u => {
       const d = play.defense[u.id];
-      return `<g class="unbl" transform="translate(${SX(d.x)} ${SY(d.y)})">` +
+      return `<g class="unbl${u.read ? ' read' : ''}" transform="translate(${SX(d.x)} ${SY(d.y)})">` +
         '<path d="M1.1 -1.9 l.9 .9 M2 -1.9 l-.9 .9" stroke="#ff6b6b" stroke-width=".28" stroke-linecap="round"/>' +
         `<text y="2.4" text-anchor="middle" font-size=".8">${tt(u.note)}</text></g>`;
     }).join('');

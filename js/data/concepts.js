@@ -48,6 +48,7 @@
     out:       { pts: [{ dx: 0, y: 5 }, { dx: 5, y: 5 }] },
     post:      { pts: [{ dx: 0, y: 10 }, { dx: -5, y: 16 }] },
     crosser:   { pts: [{ dx: 0, y: 4 }, { cross: 14, y: 15 }] },
+    blockCrosser: { blockFirst: { dy: 0.7, t: 0.35 }, pts: [{ dx: 0, y: 4 }, { cross: 14, y: 15 }] },
     bubble:    { pts: [{ dx: 2, y: -3.5 }, { dx: 5, y: -3 }, { dx: 7, y: 0.5 }] }
   };
 
@@ -104,7 +105,9 @@
     BOOT: {
       type: 'pass', rule: 'boot',
       slots: { playSide: 'number', runners: ['X', 'Y', 'Z', 'H', 'F'], order: ['go', 'flat', 'crosser', 'post'],
-        attached: { flat: 'blockFlat' } }, // an attached TE with the flat blocks 1–2 s first
+        // Attached TEs on both sides: boot side -> flat, other side -> crosser; both block 1–2 s first.
+        attachedRoutes: { play: 'flat', back: 'crosser' },
+        attached: { flat: 'blockFlat', crosser: 'blockCrosser' } },
       qbEnd: { dx: 9, y: -4.5 },  // ~7 yards outside the tackle, curved path
       blockDepth: 1.2, meshT: 0.2,
       sampleNumbers: ['621', '622']
