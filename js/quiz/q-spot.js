@@ -36,7 +36,7 @@
         show();
       }
     });
-    field.render(play, { showPaths: false, hide: q.pos });
+    field.render(play, { showPaths: false, hide: q.pos, view: PB.quiz.viewFor(q.pos), fill: true });
     show();
   }
 

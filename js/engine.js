@@ -145,6 +145,26 @@
     play.pre[m.player] = { key: 'asg.motion', params: { type: m.type, desc: '@motion.' + m.type } };
   }
 
+  // ---- Defense (block targets) -------------------------------------------------------------
+  // Default front from data/defense.js, mirrored for LT. Corners over the widest receiver (at the snap).
+  function placeDefense(play) {
+    const DEF = D.defense, m = play.strength, P = play.players;
+    const out = {};
+    DEF.order.forEach(id => {
+      const d = DEF.players[id];
+      let x = d.x * m;
+      if (d.corner) {
+        const side = d.corner * m;
+        const wide = play.order.filter(k => P[k].group !== 'line' && sgn(P[k].x) === side && Math.abs(P[k].x) > 4.5);
+        if (wide.length) x = wide.reduce((b, k) => (Math.abs(P[k].x) > Math.abs(b) ? P[k].x : b), 0);
+      }
+      out[id] = { id, kind: d.kind, x, y: d.y };
+    });
+    play.defense = out;
+    play.defOrder = DEF.order.slice();
+    play.unblocked = []; // [{ id, note }] defenders left alone on purpose
+  }
+
   // ---- Kit: helpers shared by the concept rules -----------------------------------------
   const K = {
     D, sgn, pt, dist, clampX, outermostOnLine,
@@ -168,9 +188,12 @@
     route(play, id, name, s, opts) {
       const def = D.routes[name], p = play.players[id];
       const out = (opts && opts.out) || (def.toward === 'playSide' && s) || sgn(p.x) || s;
-      const pts = [pt(p.x, p.y)].concat(def.pts.map(q =>
-        pt(q.cross !== undefined ? s * q.cross : p.x + out * q.dx, q.y)));
+      const pts = [pt(p.x, p.y)];
+      // blockFirst: block for 1–2 seconds (a short bar is drawn there), then release into the route.
+      if (def.blockFirst) pts.push(pt(p.x + out * 0.3, p.y + def.blockFirst.dy, def.blockFirst.t));
+      def.pts.forEach(q => pts.push(pt(q.cross !== undefined ? s * q.cross : p.x + out * q.dx, q.y)));
       K.setPath(play, id, 'route', pts, 0, 1);
+      if (def.blockFirst) play.paths[id].holdAt = 1;
       K.assign(play, id, 'route.' + name, null, 'route');
     },
 
@@ -223,13 +246,17 @@
     const play = {
       id: entry.id, extra: !!entry.extra, call: entry.call, personnel, parsed,
       conceptType: conceptDef.type,
-      players: {}, order: [], motion: null, paths: {}, assign: {}, pre: {}, ball: null, carrier: null
+      players: {}, order: [], motion: null, paths: {}, assign: {}, pre: {}, ball: null, carrier: null,
+      side: 0 // play side (-1 left, 1 right); set by the concept rule
     };
     placePlayers(play, form, pers);
     applyMotion(play);
+    placeDefense(play);
     rules[conceptDef.rule](play, conceptDef, K);
     jetFake(play);
     K.unassigned(play).forEach(id => K.genericBlock(play, id, conceptDef)); // safety net
+    // Offensive line by slot + block targets for everyone (js/concepts/line.js).
+    if (PB.engine.blocking) PB.engine.blocking(play, parsed.concept, conceptDef);
     return play;
   }
 

@@ -23,7 +23,9 @@
     filter: 'All',
     playId: null,
     tapped: null,     // player tapped on the field (overrides My position)
-    navDepth: 0       // in-app pages pushed on top of the history, so Back can use history.back()
+    navDepth: 0,      // in-app pages pushed on top of the history, so Back can use history.back()
+    fullField: false, // a lineman chose the full field instead of the box view
+    showDef: store.get('pb.showDef', '1') === '1'
   };
   if (!POSITIONS.includes(state.myPos)) state.myPos = '';
 
@@ -138,18 +140,36 @@
     const id = state.tapped || state.myPos;
     if (!id) { card.innerHTML = `<p class="hint">${esc(t('play.tapHint'))}</p>`; return; }
     if (!play.players[id]) { card.innerHTML = `<p class="off-field">${esc(t('play.notOnField'))}</p>`; return; }
-    const pre = play.pre[id];
+    const pre = play.pre[id], a = play.assign[id];
+    // Block jobs of backs / receivers don't name the defender in the text: add it under.
+    const target = a && a.target && !/^ol\./.test(a.key)
+      ? `<p class="target">${esc(t(a.then ? 'card.targetThen' : 'card.target', { def: a.target, lb: a.then }))}</p>` : '';
     card.innerHTML =
       `<div class="card-title"><span class="badge">${id}</span>${esc(t('card.assignment'))}</div>` +
       (pre ? `<p class="pre">${PB.glossary.linkText(t(pre.key, pre.params))}</p>` : '') +
-      `<p class="main">${PB.glossary.linkText(U.asgText(play.assign[id]))}</p>`;
+      `<p class="main">${PB.glossary.linkText(U.asgText(a))}</p>` + target;
   }
 
-  function applyPlayFocus() {
+  // Linemen see the box view (zoomed on the line); the button switches to the full field and back.
+  function applyPlayFocus(animate) {
     const play = byId(state.playId);
     if (!play) return;
-    if (!play.error) playField.setFocus(state.tapped || state.myPos || null);
+    const id = state.tapped || state.myPos || null;
+    const line = PB.Field.isLine(id) && !!play.players[id];
+    if (!play.error) {
+      playField.setView(line && !state.fullField ? 'box' : 'full', animate !== false);
+      playField.setFocus(id);
+    }
+    const bv = $('#btn-view');
+    bv.hidden = !line || !!play.error;
+    bv.textContent = t(state.fullField ? 'play.box' : 'play.full');
+    $('#btn-def').textContent = t(state.showDef ? 'play.defOn' : 'play.defOff');
     renderCard(play);
+  }
+
+  function renderPlayField(play) {
+    playField.render(play, { showPaths: true, defense: state.showDef ? 'auto' : 'off' });
+    applyPlayFocus(false);
   }
 
   function showPlay(id) {
@@ -161,9 +181,8 @@
     renderPlayHead(play);
     setAnimLabel('play.play');
     $('#btn-anim').disabled = !!play.error;
-    if (play.error) { $('#play-field').innerHTML = ''; renderCard(play); return; }
-    playField.render(play, { showPaths: true });
-    applyPlayFocus();
+    if (play.error) { $('#play-field').innerHTML = ''; $('#btn-view').hidden = true; renderCard(play); return; }
+    renderPlayField(play);
     setTimeout(() => { if (state.screen === 'play' && state.playId === play.id) runPlayAnim(); }, 450);
   }
 
@@ -194,6 +213,13 @@
       }
     });
     $('#btn-anim').addEventListener('click', runPlayAnim);
+    $('#btn-view').addEventListener('click', () => { state.fullField = !state.fullField; applyPlayFocus(); });
+    $('#btn-def').addEventListener('click', () => {
+      state.showDef = !state.showDef;
+      store.set('pb.showDef', state.showDef ? '1' : '0');
+      const play = byId(state.playId);
+      if (play && !play.error) renderPlayField(play);
+    });
     $('#btn-prev').addEventListener('click', () => stepPlay(-1));
     $('#btn-next').addEventListener('click', () => stepPlay(1));
   }
@@ -209,7 +235,7 @@
     fillPosSelect();
     syncHeaderHeight();
     if (state.screen === 'home') { renderFilters(); renderList(); }
-    if (state.screen === 'play') { const p = byId(state.playId); if (p) { renderPlayHead(p); renderCard(p); } }
+    if (state.screen === 'play') { const p = byId(state.playId); if (p) { renderPlayHead(p); if (!p.error) renderPlayField(p); else renderCard(p); } }
     if (state.screen === 'quiz') PB.quiz.render();
     if (state.screen === 'glossary') PB.glossary.renderList();
   }

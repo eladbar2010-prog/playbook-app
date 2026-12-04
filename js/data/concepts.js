@@ -31,6 +31,7 @@
    *   { dx, y }    dx = yards toward the receiver's own sideline (negative = inside), y = absolute depth
    *   { cross, y } x = cross yards on the play side of the ball (used to cross the field)
    * toward: 'playSide' = "outside" means toward the play-side sideline, whichever side he starts on.
+   * blockFirst: { dy, t } = block first (short bar drawn dy yards ahead, held until time t), then run the route.
    */
   PB.data.routes = {
     comeback:  { pts: [{ dx: 0, y: 12 }, { dx: 2, y: 10 }] },
@@ -38,6 +39,8 @@
     in:        { pts: [{ dx: 0, y: 10 }, { dx: -10, y: 10 }] },
     drag:      { pts: [{ dx: 0, y: 2.5 }, { cross: 12, y: 3 }] },
     flat:      { toward: 'playSide', pts: [{ dx: 1, y: 1 }, { dx: 6, y: 2 }] },
+    // block-and-release: block 1–2 seconds (blockFirst: hold spot dy ahead, reached at time t), then the flat
+    blockFlat: { toward: 'playSide', blockFirst: { dy: 0.7, t: 0.35 }, pts: [{ dx: 2, y: 1 }, { dx: 7, y: 2 }] },
     stop:      { pts: [{ dx: 0, y: 8 }, { dx: -0.8, y: 7 }] },
     sword:     { pts: [{ dx: 0, y: 1.5 }, { dx: -5, y: 6.5 }] },
     go:        { pts: [{ dx: 0, y: 16 }] },
@@ -100,7 +103,8 @@
     },
     BOOT: {
       type: 'pass', rule: 'boot',
-      slots: { playSide: 'number', runners: ['X', 'Y', 'Z', 'H', 'F'], order: ['go', 'flat', 'crosser', 'post'] },
+      slots: { playSide: 'number', runners: ['X', 'Y', 'Z', 'H', 'F'], order: ['go', 'flat', 'crosser', 'post'],
+        attached: { flat: 'blockFlat' } }, // an attached TE with the flat blocks 1–2 s first
       qbEnd: { dx: 9, y: -4.5 },  // ~7 yards outside the tackle, curved path
       blockDepth: 1.2, meshT: 0.2,
       sampleNumbers: ['621', '622']

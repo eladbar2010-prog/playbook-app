@@ -122,6 +122,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   user-select: none; -webkit-user-select: none;
 }
 .side-panel { display: flex; flex-direction: column; gap: 10px; padding: 0 4px; }
+.side-panel > * { flex-shrink: 0; }
 .controls { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; }
 
 .card {
@@ -165,6 +166,29 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .field .path.hl .stroke { stroke-width: .5; }
 .field .dim { opacity: .25; }
 .field .ball { pointer-events: none; }
+
+/* Defense: faint letters in the full view, white circles in the box view */
+.field .df { pointer-events: none; }
+.field .df .body { fill: #f3f4f6; stroke: #7f1d1d; stroke-width: .16; }
+.field .df .lbl { font-weight: 800; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.def-faint .df .body { display: none; }
+.def-faint .df .lbl { fill: #e5e7eb; fill-opacity: .45; }
+.def-full .df .lbl { fill: #7f1d1d; }
+.def-off .defense, .def-off .targets { display: none; }
+.field .unbl { display: none; pointer-events: none; }
+.view-box.def-full .unbl { display: inline; }
+.unbl text { fill: #ffd1d1; font-weight: 700; font-family: system-ui, sans-serif; }
+.tg-ring { fill: none; stroke: #ff3b30; stroke-width: .38; }
+.tg-ring.then { stroke-dasharray: .55 .3; }
+.tg-line { stroke: #ff3b30; stroke-width: .2; stroke-dasharray: .5 .35; }
+.tg-then { fill: #ff6b6b; font-weight: 800; font-family: system-ui, sans-serif; }
+.targets { pointer-events: none; }
+
+/* Box / full field + defense buttons over the play field */
+.field-wrap { position: relative; }
+.field-tools { position: absolute; bottom: 6px; left: 6px; display: flex; gap: 6px; direction: ltr; }
+.btn.tool { min-height: 34px; padding: 0 10px; font-size: .8rem; background: rgba(11, 18, 32, .72); border: 1px solid rgba(255, 255, 255, .25); }
+.card .target { margin-top: 6px; color: #ff8a80; font-weight: 700; font-size: .92rem; }
 
 /* ---- Glossary terms + popup ---- */
 .term {
@@ -291,6 +315,29 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 /* Narrow phones: keep the header on one line */
 @media (max-width: 480px) { .pos-label { display: none; } }
 
+/* ---- Portrait phones: question on top, the field right under it at full width, answers below ---- */
+@media (orientation: portrait) {
+  .field-svg { max-height: none; }
+  .qz-side { display: contents; }               /* prompt goes above the field, answers below it */
+  /* The field is as tall as its width allows; on a short phone it shrinks so the answers still fit. */
+  .qz-main { order: 1; flex: 0 1 auto; min-height: 100px; overflow: hidden; }
+  .answers { order: 2; flex: 0 0 auto; grid-auto-rows: minmax(52px, auto); gap: 8px; }
+  .answer { font-size: 1rem; padding: 8px 14px; }
+  .qz .field { display: block; height: 100%; }
+  .qz .field-svg { width: 100%; height: auto; max-height: 100%; }
+  @media (max-height: 700px) { .answers { grid-auto-rows: minmax(46px, auto); gap: 6px; } .answer { font-size: .9rem; padding: 6px 12px; } }
+  /* One-field questions (spot / draw / who): the field takes all the room left */
+  .qz-spot .qz-main, .qz-draw .qz-main, .qz-who .qz-main { flex: 1 1 0; display: flex; }
+  .qz .field.fill { display: flex; }
+  .qz .field.fill .field-svg { height: 100%; }
+  /* Pictures: one column, full width, the page scrolls (this quiz type only) */
+  .qz.qz-picture { height: auto; min-height: calc(100dvh - var(--hdr, 60px)); overflow: visible; }
+  .qz-picture .qz-main { flex: none; }
+  .pics { grid-template-columns: 1fr; gap: 10px; }
+  .qz .pic .field-svg { height: auto; }
+  .qz-picture .qz-foot { position: sticky; bottom: 0; background: var(--bg); padding: 6px 0 max(6px, env(safe-area-inset-bottom)); }
+}
+
 /* ---- Landscape phones: field on one side, panel on the other ---- */
 @media (orientation: landscape) and (max-height: 560px) {
   .topbar { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: 4px; }
@@ -325,6 +372,7 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   /* During a question the quiz takes the whole screen (✕ in the quiz bar ends it). */
   body[data-screen="quiz"][data-qz="question"] .topbar { display: none; }
   body[data-screen="quiz"][data-qz="question"] .qz { height: 100vh; height: 100dvh; padding-top: max(4px, env(safe-area-inset-top)); }
-  .answer { min-height: 40px; padding: 4px 10px; font-size: .8rem; }
+  .answer { min-height: 38px; padding: 3px 9px; font-size: .78rem; line-height: 1.22; }
+  .answers { gap: 4px; }
   .draw-actions { grid-template-columns: 1fr; }
 }

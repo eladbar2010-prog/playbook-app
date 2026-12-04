@@ -3,6 +3,7 @@
  *          direction after the break (±40°). Length after the break / end point don't matter.
  * Blocks:  the drawing must get within 4 yards of the block point.
  * Motion:  the drawing must reach the motion's end side first, then the route is graded from there.
+ * Linemen: block direction only (inside / outside / up / pull), drawn in the box view.
  */
 (function (PB) {
   'use strict';
@@ -64,8 +65,33 @@
   const fail = (key, params) => ({ result: 'wrong', why: { key, params: params || null } });
   const yd = n => String(Math.round(n));
 
+  /* Linemen: only the DIRECTION of the block counts: inside / outside / up / pull (behind the line).
+   * A pull = goes back behind the line and travels sideways; otherwise the overall direction
+   * (start -> end) must be within LINE_TOL of the right one. */
+  const LINE_TOL = 40;
+  const isPull = (pts, s) => Math.min.apply(null, pts.map(p => p.y)) < s.y - 0.8 &&
+    Math.max.apply(null, pts.map(p => Math.abs(p.x - s.x))) > 1.5;
+  function lineWord(v, s, pos, pull) {
+    if (pull) return '@dirw.pull';
+    if (Math.abs(v.x) <= 0.45 * v.y) return '@dirw.up';
+    if (pos === 'C' || !s.x) return v.x < 0 ? '@dirw.left' : '@dirw.right';
+    return v.x * Math.sign(s.x) > 0 ? '@dirw.out' : '@dirw.in';
+  }
+  function gradeLine(drawn, play, pos) {
+    const pl = play.players[pos], s = { x: pl.x0, y: pl.y0 };
+    const C = play.paths[pos].pts;
+    if (len(drawn) < 0.8) return fail('why.short');
+    const cp = isPull(C, s), dp = isPull(drawn, s);
+    const cv = sub(C[C.length - 1], s), dv = sub(drawn[drawn.length - 1], s);
+    const words = { mine: lineWord(dv, s, pos, dp), right: lineWord(cv, s, pos, cp) };
+    if (cp !== dp) return fail('why.lineDir', words);
+    if (cp) return Math.sign(cv.x) === Math.sign(dv.x) ? { result: 'correct' } : fail('why.lineDir', words);
+    return angDiff(cv, dv) <= LINE_TOL ? { result: 'correct' } : fail('why.lineDir', words);
+  }
+
   /* Grade a drawing against the play. Returns { result: 'correct' | 'wrong', why } */
   function grade(drawn, play, pos) {
+    if (PB.quiz.isLine(pos)) return gradeLine(drawn, play, pos);
     const pl = play.players[pos];
     const path = play.paths[pos];
     const isBlock = path && path.end === 'bar';
@@ -136,7 +162,7 @@
 
     const el = body.querySelector('.qz-field');
     const field = new PB.Field(el);
-    field.render(play, { showPaths: false, focus: q.pos });
+    field.render(play, { showPaths: false, focus: q.pos, targets: false, view: PB.quiz.viewFor(q.pos), fill: true });
 
     const btnClear = body.querySelector('[data-d="clear"]');
     const btnCheck = body.querySelector('[data-d="check"]');
@@ -146,6 +172,7 @@
         field.addOverlay(PB.Field.pathMarkup(correct, 'route', path && path.end === 'bar' ? 'bar' : 'arrow', 'ov-correct'));
       }
       if (q.drawn && q.drawn.length > 1) field.addOverlay(PB.Field.pathMarkup(q.drawn, 'route', 'arrow', 'ov-mine'));
+      field.drawTargets(q.result ? q.pos : null); // reveal: ring the defender he blocks
       const done = !!q.result;
       btnClear.disabled = done || !q.drawn;
       btnCheck.disabled = done || !q.drawn || q.drawn.length < 2;

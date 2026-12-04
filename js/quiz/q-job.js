@@ -19,7 +19,7 @@
   // Every job in the playbook + generic ones (all routes, carries through every hole).
   function pool() {
     const out = [];
-    PB.quiz.plays().forEach(p => p.order.forEach(id => out.push(jobOf(p, id))));
+    PB.quiz.plays().forEach(p => p.order.forEach(id => { if (!PB.quiz.isLine(id)) out.push(jobOf(p, id)); }));
     Object.keys(D.routes).forEach(r => out.push({ parts: [{ key: 'route.' + r }], cat: 'route' }));
     Object.keys(D.numbering.holes).forEach(h => out.push({
       parts: [{ key: 'asg.carry', params: { hole: h, gap: '@gap.' + D.numbering.gaps[h], side: '@side.' + (D.numbering.holes[h] < 0 ? 'left' : 'right') } }],
@@ -36,7 +36,28 @@
     return inter / (A.size + B.size - inter || 1);
   }
 
+  /* Linemen: the answers are block TYPES. Wrong answers use other block types, with defenders
+   * and teammates from this play so they read like real jobs. */
+  const OL_KEYS = ['ol.drive', 'ol.down', 'ol.reach', 'ol.seal', 'ol.double', 'ol.climb',
+    'ol.pull.trap', 'ol.pull.holeLB', 'ol.pull.playEnd', 'ol.pull.lead', 'ol.slide'];
+  const family = k => (k === 'ol.doubleStay' ? 'ol.double' : k);
+  function lineJobs(play, pos) {
+    const a = play.assign[pos], correct = jobOf(play, pos);
+    const defs = play.defOrder.filter(id => play.defense[id].kind !== 'db');
+    const lbs = play.defOrder.filter(id => play.defense[id].kind === 'lb');
+    const mates = ['LT', 'LG', 'C', 'RG', 'RT'].filter(id => id !== pos);
+    const wrong = U.shuffle(OL_KEYS.filter(k => k !== family(a.key))).slice(0, 3).map(key => ({
+      parts: [{ key, params: {
+        def: U.pick(defs.filter(d => d !== a.target)), lb: U.pick(lbs), mate: U.pick(mates),
+        hole: U.pick(['1', '2', '3', '4']), dirTo: '@dirTo.' + U.pick(['left', 'right'])
+      } }],
+      cat: 'block'
+    }));
+    return { options: U.shuffle([{ job: correct, ok: true }].concat(wrong.map(j => ({ job: j, ok: false })))), answered: null };
+  }
+
   function create(play, pos) {
+    if (PB.quiz.isLine(pos)) return lineJobs(play, pos);
     const correct = jobOf(play, pos);
     const chosen = [correct];
     const ok = j => chosen.every(c => similarity(textOf(c), textOf(j)) < SIMILAR);
@@ -62,7 +83,8 @@
       `<div class="qz-side"><p class="qz-prompt">${U.esc(t('quiz.job.prompt', { pos: q.pos }))}</p><div class="answers"></div></div>`;
     const field = new PB.Field(body.querySelector('.qz-field'));
     q.ui = { field };
-    field.render(play, { showPaths: !!q.result, focus: q.pos });
+    const view = PB.quiz.viewFor(q.pos);
+    field.render(play, { showPaths: !!q.result, focus: q.pos, view, targets: !!q.result });
 
     const box = body.querySelector('.answers');
     const paint = () => {
@@ -79,7 +101,7 @@
       q.answered = +b.getAttribute('data-i');
       api.finish(q.options[q.answered].ok ? 'correct' : 'wrong');
       paint();
-      field.render(play, { showPaths: true, focus: q.pos }); // reveal
+      field.render(play, { showPaths: true, focus: q.pos, view }); // reveal
       field.animate();
     });
   }

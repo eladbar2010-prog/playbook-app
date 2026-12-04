@@ -19,6 +19,8 @@
     else if (carrier === 'F') carrier = K.fBack(P);
     if (!carrier || !P[carrier]) throw new Error('ball carrier not on the field: ' + num);
     play.carrier = carrier;
+    play.side = dir;
+    play.hole = { x: holeX, dir, n: hole };
     const side = '@side.' + (dir < 0 ? 'left' : 'right');
     return {
       hole, holeX, dir, carrier, side,
@@ -27,10 +29,6 @@
       holeTo: '@dirTo.' + (dir < 0 ? 'left' : 'right')
     };
   }
-
-  // TEMPORARY line rule (replace with the real blocking rules later):
-  // far guard = guard on the side AWAY from the hole, near guard = guard on the hole side.
-  const guards = dir => ({ far: dir < 0 ? 'RG' : 'LG', near: dir < 0 ? 'LG' : 'RG' });
 
   /* Carrier takes the handoff at the mesh, then runs `after` (points after the mesh).
    * opts: { meshT, mesh, before: points between start and mesh, key, qbFake: false } */
@@ -73,12 +71,6 @@
       [pt(r.holeX - r.dir * 0.3, -2.2)]);
   }
 
-  // Pulling guard: steps back, runs behind the line, then `to`.
-  function pull(play, guard, to, key, params, via) {
-    const g = play.players[guard];
-    K.blockTo(play, guard, to, key, params, 0.55, [pt(g.x, -2.2)].concat(via || []));
-  }
-
   // Everyone not assigned yet: line/attached = block man in front, receivers = recRule, backs = edge.
   function finish(play, r, cfg, recRule) {
     const P = play.players;
@@ -113,11 +105,10 @@
     });
   };
 
-  // TRAP: far guard pulls and traps the first lineman past the center; other back fakes wide.
+  // TRAP: the back-side guard pulls and traps (line jobs: data/ol-rules.js); other back fakes wide.
   R.trap = (play, cfg) => {
     const r = runInfo(play);
     handoff(play, r, cfg, throughHole(r, cfg));
-    pull(play, guards(r.dir).far, pt(r.dir * 3, -0.3), 'asg.trapPull', { side: r.side }, [pt(r.dir * 2.5, -2.2)]);
     const ob = otherBack(play, r);
     if (ob) fakeWide(play, ob, r);
     finish(play, r, cfg);
@@ -134,7 +125,7 @@
     finish(play, r, cfg);
   };
 
-  // POWER: kick-out on the end (F, else CAB/BUS motion man); far guard pulls through on the LB.
+  // POWER: kick-out on the end (F, else CAB/BUS motion man); the back-side guard pulls (ol-rules).
   R.power = (play, cfg) => {
     const r = runInfo(play), P = play.players;
     handoff(play, r, cfg, throughHole(r, cfg, 1.5));
@@ -145,22 +136,19 @@
       const end = K.outermostOnLine(P, r.dir, kicker);
       K.blockTo(play, kicker, pt(end.x + r.dir * 1.5, -0.3), 'asg.kickOut', { side: r.side }, 0.4);
     }
-    pull(play, guards(r.dir).far, pt(r.holeX, 4), 'asg.powerPull', { hole: r.hole }, [pt(r.holeX, -2)]);
     finish(play, r, cfg);
   };
 
-  // COUNTER: T steps away, cuts back; far guard kicks out the end; F leads on the LB.
+  // COUNTER: T steps away, cuts back; the back-side guard kicks out the end (ol-rules); F leads on the LB.
   R.counter = (play, cfg) => {
     const r = runInfo(play), P = play.players, cp = P[r.carrier];
     handoff(play, r, cfg, throughHole(r, cfg, 1), { key: 'asg.counterCarry', before: [pt(cp.x - r.dir * 1.5, cp.y + 0.3)] });
-    const end = K.outermostOnLine(P, r.dir, null);
-    pull(play, guards(r.dir).far, pt(end.x + r.dir * 1.5, -0.3), 'asg.counterPull', { side: r.side }, [pt(end.x, -2.2)]);
     const fb = K.fBack(P);
     if (fb && fb !== r.carrier) lead(play, fb, r, cfg);
     finish(play, r, cfg);
   };
 
-  // PITCH: QB pitches to T running wide; near guard pulls and leads; hole-side receivers crack.
+  // PITCH: QB pitches to T running wide; the play-side guard pulls and leads (ol-rules); hole-side receivers crack.
   R.pitch = (play, cfg) => {
     const r = runInfo(play), P = play.players, cp = P[r.carrier], qb = P.QB, d = r.dir;
     K.setPath(play, r.carrier, 'carry', [pt(cp.x, cp.y), pt(d * 5, -6.5, 0.3), pt(d * 10, -3.5), pt(d * 12, 5)]);
@@ -168,8 +156,6 @@
     K.setPath(play, 'QB', 'route', [pt(qb.x, qb.y), pt(d * 1.2, -4.6), pt(d * 2.5, -4.6)], 0, 0.4);
     K.assign(play, 'QB', 'asg.qbPitch', { carrier: r.carrier, side: r.side }, 'qb');
     play.ball = [{ t: 0, who: 'C' }, { t: 0.08, who: 'QB' }, { t: 0.3, t0: 0.15, who: r.carrier }];
-    const end = K.outermostOnLine(P, d, null);
-    pull(play, guards(d).near, pt(end.x + d * 5, 4), 'asg.pitchPull', { side: r.side }, [pt(end.x + d * 2, -1.8)]);
     finish(play, r, cfg, (pl, id) => {
       const p = pl.players[id];
       if (p.x * d > 0) K.blockTo(pl, id, pt(p.x - sgn(p.x) * 5, 3), 'asg.crack', null, 0.5); // crack inside

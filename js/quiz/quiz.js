@@ -12,9 +12,12 @@
   const t = PB.t;
   const U = PB.util;
 
-  const POSITIONS = ['X', 'Z', 'H', 'Y', 'T', 'F']; // never the QB or the line
-  const TYPES = ['job', 'picture', 'spot', 'draw'];
+  const POSITIONS = ['X', 'Z', 'H', 'Y', 'T', 'F', 'LT', 'LG', 'C', 'RG', 'RT']; // never the QB
+  const TYPES = ['job', 'picture', 'spot', 'draw', 'who'];
   const LENGTH = 10;
+  // Mix: how often each type comes up. Linemen mostly get "Who do you block?".
+  const MIX = { skill: { job: 3, picture: 3, spot: 2, draw: 3, who: 1 }, line: { job: 2, picture: 1, spot: 0, draw: 2, who: 6 } };
+  const isLine = pos => PB.Field.isLine(pos);
 
   const types = {};
   let ctx = null;   // { plays, nav } from app.js
@@ -27,8 +30,19 @@
   };
 
   const goodPlays = () => ctx.plays.filter(p => !p.error);
+  // A type may only fit some plays (available(play, pos)), e.g. "Who do you block?" needs a block.
+  const fits = (type, p) => !types[type].available || types[type].available(p, st.pos);
   const candidates = () => goodPlays().filter(p =>
-    (st.pers === 'All' || p.personnel === st.pers) && st.pos && p.players[st.pos]);
+    (st.pers === 'All' || p.personnel === st.pers) && st.pos && p.players[st.pos] &&
+    (st.type === 'mix' || fits(st.type, p)));
+
+  function pickType(play) {
+    if (st.type !== 'mix') return st.type;
+    const w = MIX[isLine(st.pos) ? 'line' : 'skill'];
+    const bag = [];
+    TYPES.forEach(k => { if (fits(k, play)) for (let i = 0; i < w[k]; i++) bag.push(k); });
+    return bag.length ? U.pick(bag) : 'job';
+  }
 
   // ---- Setup ------------------------------------------------------------------
   function chips(name, values, current, labelFn, dotFn) {
@@ -68,7 +82,7 @@
     if (!list.length) { st.phase = 'setup'; render(); return; }
     if (list.length > 1) list = list.filter(p => p.id !== st.lastPlayId);
     const play = U.pick(list);
-    let type = st.type === 'mix' ? U.pick(TYPES) : st.type;
+    let type = pickType(play);
     let q = types[type].create(play, st.pos);
     if (!q) { type = 'job'; q = types.job.create(play, st.pos); } // e.g. not enough distinct pictures
     Object.assign(q, { type, playId: play.id, pos: st.pos, result: null, detail: null });
@@ -182,6 +196,8 @@
 
   PB.quiz = {
     POSITIONS, init, show, render,
+    viewFor: pos => (isLine(pos) ? 'box' : 'full'), // linemen see the box view
+    isLine,
     plays: () => goodPlays(),
     register(id, impl) { types[id] = impl; },
     _state: st, _types: types // for debugging / tests

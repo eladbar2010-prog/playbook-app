@@ -46,10 +46,16 @@
   /* The slot-order rule. Returns the runners that got a route. */
   function assignSlots(play, slots) {
     const P = play.players, s = playSide(play, slots);
+    if (s) play.side = s;
     const list = slotList(play, slots, s);
     const own = id => sgn(P[id].x) || 1;
     const done = [];
-    const give = (id, name, side) => { K.route(play, id, name, side); done.push(id); };
+    // attached: an attached end who gets this route runs the data's version instead (BOOT flat).
+    const give = (id, name, side) => {
+      const alt = P[id].attached && slots.attached && slots.attached[name];
+      K.route(play, id, alt || name, side);
+      done.push(id);
+    };
     if (slots.order) {
       list.forEach((id, i) => { if (slots.order[i]) give(id, slots.order[i], s); });
     } else if (slots.each) {

@@ -40,7 +40,13 @@
     <section id="screen-play" class="screen" hidden>
       <div id="play-head" class="play-head"></div>
       <div class="play-body">
-        <div id="play-field" class="field"></div>
+        <div class="field-wrap">
+          <div id="play-field" class="field"></div>
+          <div class="field-tools">
+            <button id="btn-view" class="btn tool" type="button" hidden></button>
+            <button id="btn-def" class="btn tool" type="button"></button>
+          </div>
+        </div>
         <div class="side-panel">
           <div class="controls">
             <button id="btn-prev" class="btn" type="button" data-i18n="play.prev"></button>
@@ -91,9 +97,12 @@
   <script src="js/data/concepts.js"></script>
   <script src="js/data/calls.js"></script>
   <script src="js/data/glossary.js"></script>
+  <script src="js/data/defense.js"></script>
+  <script src="js/data/ol-rules.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/concepts/run.js"></script>
   <script src="js/concepts/pass.js"></script>
+  <script src="js/concepts/line.js"></script>
   <script src="js/field.js"></script>
   <script src="js/util.js"></script>
   <script src="js/glossary.js"></script>
@@ -102,6 +111,7 @@
   <script src="js/quiz/q-picture.js"></script>
   <script src="js/quiz/q-spot.js"></script>
   <script src="js/quiz/q-draw.js"></script>
+  <script src="js/quiz/q-who.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

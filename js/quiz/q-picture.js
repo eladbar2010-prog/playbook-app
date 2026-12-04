@@ -1,4 +1,5 @@
-/* Quiz type "Which picture is right?" — the call text + 4 small diagrams.
+/* Quiz type "Which picture is right?" — the call text + 4 diagrams
+ * (portrait: one column, full width, the page scrolls; landscape: 2x2).
  * Wrong pictures are real engine builds of a changed call:
  *   mirrored side (RT<->LT), another concept in the same formation,
  *   another formation with the same concept (fallback: another play number).
@@ -101,7 +102,9 @@
     q.ui = {
       fields: btns.map((b, i) => {
         const f = new PB.Field(b.querySelector('.field'));
-        f.render(q.options[i].play, { showPaths: true, focus: q.pos, ghosts: false });
+        // Portrait: one picture per row, full width, so players get the full size. Landscape: 2x2 thumbnails.
+        const portrait = window.matchMedia('(orientation: portrait)').matches;
+        f.render(q.options[i].play, { showPaths: true, focus: q.pos, ghosts: false, defense: 'off', targets: false, minPx: portrait ? 28 : 0 });
         return f;
       })
     };
