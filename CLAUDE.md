@@ -52,6 +52,11 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 ## Layout
 - Mobile-first. Every screen must fit 375×667 (portrait) and 667×375 (landscape) with no page scroll during a quiz question.
 
+## Git
+- Commit after every working change, with a clear message saying what changed.
+- Never commit broken code: run the checks below first.
+- Push to `origin main` after each round.
+
 ## Before reporting a change
 - Render every call: no build error, no missing player, no overlapping players (< 2 yd), no path off the field.
 - Check that all texts exist in both languages and no `{param}` is left unfilled.
