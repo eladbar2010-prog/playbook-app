@@ -1,0 +1,19 @@
+# OS junk
+Thumbs.db
+ehthumbs.db
+desktop.ini
+.DS_Store
+._*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+
+# Test / screenshot output (if ever created inside the project)
+scratchpad/
+screenshots/
+test-output/
+edgeprof*/
+*.log

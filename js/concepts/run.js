@@ -1,0 +1,213 @@
+/* Run concepts: DIVE, TRAP, ISO, POWER, COUNTER, PITCH, JET, OPTION/SPEED.
+ * Run number: first digit = carrier (1 QB, 2 T, 3 F, 4 JET player), second = hole (odd = left).
+ */
+(function (PB) {
+  'use strict';
+  const K = PB.engine.kit;
+  const D = PB.data;
+  const R = PB.engine.rules;
+  const { pt, sgn } = K;
+
+  // ---- Shared run helpers ---------------------------------------------------------
+  function runInfo(play) {
+    const P = play.players, num = play.parsed.number || '';
+    const hole = num[1], holeX = D.numbering.holes[hole];
+    if (num.length !== 2 || holeX === undefined) throw new Error('bad run number: ' + num);
+    const dir = sgn(holeX);
+    let carrier = D.numbering.carriers[num[0]];
+    if (carrier === 'JET') carrier = play.motion && play.motion.type === 'JET' ? play.motion.player : null;
+    else if (carrier === 'F') carrier = K.fBack(P);
+    if (!carrier || !P[carrier]) throw new Error('ball carrier not on the field: ' + num);
+    play.carrier = carrier;
+    const side = '@side.' + (dir < 0 ? 'left' : 'right');
+    return {
+      hole, holeX, dir, carrier, side,
+      params: { hole, gap: '@gap.' + D.numbering.gaps[hole], side },
+      awayTo: '@dirTo.' + (dir < 0 ? 'right' : 'left'),
+      holeTo: '@dirTo.' + (dir < 0 ? 'left' : 'right')
+    };
+  }
+
+  // TEMPORARY line rule (replace with the real blocking rules later):
+  // far guard = guard on the side AWAY from the hole, near guard = guard on the hole side.
+  const guards = dir => ({ far: dir < 0 ? 'RG' : 'LG', near: dir < 0 ? 'LG' : 'RG' });
+
+  /* Carrier takes the handoff at the mesh, then runs `after` (points after the mesh).
+   * opts: { meshT, mesh, before: points between start and mesh, key, qbFake: false } */
+  function handoff(play, r, cfg, after, opts) {
+    opts = opts || {};
+    const P = play.players, qb = P.QB, cp = P[r.carrier];
+    const meshT = opts.meshT || cfg.meshT;
+    if (r.carrier === 'QB') { // 1x: the QB keeps it himself
+      K.setPath(play, 'QB', 'carry', [pt(qb.x, qb.y)].concat(after));
+      K.assign(play, 'QB', 'asg.qbKeep', r.params, 'carry');
+      play.ball = [{ t: 0, who: 'C' }, { t: 0.08, who: 'QB' }];
+      return;
+    }
+    const mesh = opts.mesh || (cp.y < qb.y - 1
+      ? pt(qb.x + r.dir * 0.8, qb.y - 0.7)                  // deep back (T): behind the QB
+      : pt((cp.x + qb.x) / 2 + r.dir * 0.5, qb.y - 0.3));   // F spot: beside the QB
+    K.setPath(play, r.carrier, 'carry', [pt(cp.x, cp.y)].concat(opts.before || [], [pt(mesh.x, mesh.y, meshT)], after));
+    K.assign(play, r.carrier, opts.key || 'asg.carry', r.params, 'carry');
+    // QB: hand off at the mesh, then carry out a fake away from the hole.
+    const hand = pt(qb.x + (mesh.x - qb.x) * 0.5, qb.y + (mesh.y - qb.y) * 0.5, meshT);
+    K.setPath(play, 'QB', 'fake', [pt(qb.x, qb.y), hand, pt(-r.dir * cfg.fake.dx, cfg.fake.y)]);
+    K.assign(play, 'QB', 'asg.qbHandoff', { carrier: r.carrier, dirTo: r.awayTo }, 'qb');
+    play.ball = [{ t: 0, who: 'C' }, { t: 0.08, who: 'QB' }, { t: meshT, who: r.carrier }];
+  }
+
+  // Straight up through the hole.
+  const throughHole = (r, cfg, drift) => [pt(r.holeX, -1.8), pt(r.holeX + r.dir * (drift || 0), cfg.carryDepth)];
+
+  // A back fakes wide to the hole side.
+  function fakeWide(play, id, r) {
+    const p = play.players[id];
+    K.setPath(play, id, 'fake', [pt(p.x, p.y), pt(r.dir * 4, p.y + 0.5), pt(r.dir * 9, -3.5)]);
+    K.assign(play, id, 'asg.fakeWide', { dirTo: r.holeTo }, 'block');
+  }
+
+  // Lead through the hole on the linebacker.
+  function lead(play, id, r, cfg) {
+    const p = play.players[id];
+    K.blockTo(play, id, pt(r.holeX - r.dir * 0.5, cfg.leadDepth || 4.5), 'asg.lead', { hole: r.hole }, cfg.leadT || 0.6,
+      [pt(r.holeX - r.dir * 0.3, -2.2)]);
+  }
+
+  // Pulling guard: steps back, runs behind the line, then `to`.
+  function pull(play, guard, to, key, params, via) {
+    const g = play.players[guard];
+    K.blockTo(play, guard, to, key, params, 0.55, [pt(g.x, -2.2)].concat(via || []));
+  }
+
+  // Everyone not assigned yet: line/attached = block man in front, receivers = recRule, backs = edge.
+  function finish(play, r, cfg, recRule) {
+    const P = play.players;
+    K.unassigned(play).forEach(id => {
+      const p = P[id];
+      if (p.attached) K.genericBlock(play, id, cfg);
+      else if (p.group === 'rec') (recRule || stalk)(play, id, r, cfg);
+      else K.blockTo(play, id, pt(r.dir * cfg.edge.dx, cfg.edge.y), 'asg.edgePlay');
+    });
+  }
+  function stalk(play, id, r, cfg) {
+    const p = play.players[id];
+    K.blockTo(play, id, pt(p.x, p.y + cfg.stalkDepth), 'asg.stalk');
+  }
+
+  // Spare back that is not the carrier: the other one of T / F-spot / a motion man in the backfield.
+  function otherBack(play, r) {
+    const P = play.players;
+    const cands = ['T', K.fBack(P), play.motion && P[play.motion.player].inBack ? play.motion.player : null];
+    return cands.find(id => id && P[id] && id !== r.carrier && !play.assign[id]) || null;
+  }
+
+  // ---- Concepts ------------------------------------------------------------------------
+  // DIVE: hit the hole fast and straight. F carries -> T fakes wide. Receivers block deep.
+  R.dive = (play, cfg) => {
+    const r = runInfo(play), P = play.players;
+    handoff(play, r, cfg, throughHole(r, cfg), { key: 'asg.dive' });
+    if (r.carrier !== 'T' && P.T) fakeWide(play, 'T', r);
+    finish(play, r, cfg, (pl, id) => {
+      const p = pl.players[id];
+      K.blockTo(pl, id, pt(p.x - sgn(p.x) * 2, cfg.deepBlockY), 'asg.blockDeep', null, 0.6);
+    });
+  };
+
+  // TRAP: far guard pulls and traps the first lineman past the center; other back fakes wide.
+  R.trap = (play, cfg) => {
+    const r = runInfo(play);
+    handoff(play, r, cfg, throughHole(r, cfg));
+    pull(play, guards(r.dir).far, pt(r.dir * 3, -0.3), 'asg.trapPull', { side: r.side }, [pt(r.dir * 2.5, -2.2)]);
+    const ob = otherBack(play, r);
+    if (ob) fakeWide(play, ob, r);
+    finish(play, r, cfg);
+  };
+
+  // ISO: lead blocker (F, else BUS motion man) through the hole on the linebacker.
+  R.iso = (play, cfg) => {
+    const r = runInfo(play), P = play.players;
+    handoff(play, r, cfg, throughHole(r, cfg, 1.5));
+    const fb = K.fBack(P);
+    const bus = play.motion && play.motion.type === 'BUS' ? play.motion.player : null;
+    const l = fb && fb !== r.carrier ? fb : bus;
+    if (l && l !== r.carrier) lead(play, l, r, cfg);
+    finish(play, r, cfg);
+  };
+
+  // POWER: kick-out on the end (F, else CAB/BUS motion man); far guard pulls through on the LB.
+  R.power = (play, cfg) => {
+    const r = runInfo(play), P = play.players;
+    handoff(play, r, cfg, throughHole(r, cfg, 1.5));
+    const fb = K.fBack(P);
+    const mot = play.motion && ['CAB', 'BUS'].includes(play.motion.type) ? play.motion.player : null;
+    const kicker = fb && fb !== r.carrier ? fb : mot;
+    if (kicker) {
+      const end = K.outermostOnLine(P, r.dir, kicker);
+      K.blockTo(play, kicker, pt(end.x + r.dir * 1.5, -0.3), 'asg.kickOut', { side: r.side }, 0.4);
+    }
+    pull(play, guards(r.dir).far, pt(r.holeX, 4), 'asg.powerPull', { hole: r.hole }, [pt(r.holeX, -2)]);
+    finish(play, r, cfg);
+  };
+
+  // COUNTER: T steps away, cuts back; far guard kicks out the end; F leads on the LB.
+  R.counter = (play, cfg) => {
+    const r = runInfo(play), P = play.players, cp = P[r.carrier];
+    handoff(play, r, cfg, throughHole(r, cfg, 1), { key: 'asg.counterCarry', before: [pt(cp.x - r.dir * 1.5, cp.y + 0.3)] });
+    const end = K.outermostOnLine(P, r.dir, null);
+    pull(play, guards(r.dir).far, pt(end.x + r.dir * 1.5, -0.3), 'asg.counterPull', { side: r.side }, [pt(end.x, -2.2)]);
+    const fb = K.fBack(P);
+    if (fb && fb !== r.carrier) lead(play, fb, r, cfg);
+    finish(play, r, cfg);
+  };
+
+  // PITCH: QB pitches to T running wide; near guard pulls and leads; hole-side receivers crack.
+  R.pitch = (play, cfg) => {
+    const r = runInfo(play), P = play.players, cp = P[r.carrier], qb = P.QB, d = r.dir;
+    K.setPath(play, r.carrier, 'carry', [pt(cp.x, cp.y), pt(d * 5, -6.5, 0.3), pt(d * 10, -3.5), pt(d * 12, 5)]);
+    K.assign(play, r.carrier, 'asg.pitchCarry', { side: r.side }, 'carry');
+    K.setPath(play, 'QB', 'route', [pt(qb.x, qb.y), pt(d * 1.2, -4.6), pt(d * 2.5, -4.6)], 0, 0.4);
+    K.assign(play, 'QB', 'asg.qbPitch', { carrier: r.carrier, side: r.side }, 'qb');
+    play.ball = [{ t: 0, who: 'C' }, { t: 0.08, who: 'QB' }, { t: 0.3, t0: 0.15, who: r.carrier }];
+    const end = K.outermostOnLine(P, d, null);
+    pull(play, guards(d).near, pt(end.x + d * 5, 4), 'asg.pitchPull', { side: r.side }, [pt(end.x + d * 2, -1.8)]);
+    finish(play, r, cfg, (pl, id) => {
+      const p = pl.players[id];
+      if (p.x * d > 0) K.blockTo(pl, id, pt(p.x - sgn(p.x) * 5, 3), 'asg.crack', null, 0.5); // crack inside
+      else stalk(pl, id, r, cfg);
+    });
+  };
+
+  // JET (4x): the JET motion man takes the handoff and runs around the edge; T fakes up the middle.
+  R.jet = (play, cfg) => {
+    const r = runInfo(play), P = play.players, qb = P.QB;
+    handoff(play, r, cfg, [pt(r.holeX + r.dir * 2, -1.5), pt(r.holeX + r.dir * 4, 6)],
+      { key: 'asg.jetCarry', mesh: pt(qb.x, qb.y + 0.8) });
+    if (P.T && r.carrier !== 'T') {
+      K.setPath(play, 'T', 'fake', [pt(P.T.x, P.T.y), pt(-r.dir * 0.8, -4.6), pt(-r.dir * 0.5, -1.6)], 0, 0.5, 'bar');
+      K.assign(play, 'T', 'asg.jetT', null, 'block');
+    }
+    finish(play, r, cfg, (pl, id) => {
+      const p = pl.players[id];
+      if (p.x * r.dir > 0) K.blockTo(pl, id, pt(p.x + sgn(p.x) * 2, 3), 'asg.blockOut', null, 0.5);
+      else stalk(pl, id, r, cfg);
+    });
+  };
+
+  // OPTION / SPEED: QB attacks the edge. No F: T dives inside. With F: F dives, T runs the pitch path.
+  R.option = (play, cfg) => {
+    const r = runInfo(play), P = play.players, qb = P.QB, d = r.dir;
+    K.setPath(play, 'QB', 'carry', [pt(qb.x, qb.y), pt(d * 3.5, -4), pt(d * 7, -2.5), pt(d * 9, 3)]);
+    K.assign(play, 'QB', 'asg.optionQB', { side: r.side }, 'carry');
+    play.ball = [{ t: 0, who: 'C' }, { t: 0.08, who: 'QB' }];
+    const fb = K.fBack(P);
+    const diver = fb || 'T';
+    const dp = P[diver];
+    K.setPath(play, diver, 'fake', [pt(dp.x, dp.y), pt(d * 2.5, -2.2), pt(d * 2.5, 0.5)], 0, 0.5, 'bar');
+    K.assign(play, diver, 'asg.optionDive', { side: r.side }, 'block');
+    if (fb && P.T) {
+      K.setPath(play, 'T', 'route', [pt(P.T.x, P.T.y), pt(d * 7.5, -5.5), pt(d * 11, -3.5), pt(d * 13, 2)]);
+      K.assign(play, 'T', 'asg.pitchPath', null, 'route');
+    }
+    finish(play, r, cfg);
+  };
+})(window.PB = window.PB || {});
