@@ -50,9 +50,10 @@
     const list = slotList(play, slots, s);
     const own = id => sgn(P[id].x) || 1;
     const done = [];
-    // attached: an attached end who gets this route runs the data's version instead (BOOT flat).
+    // byPlayer: the data's version of this route for the player's type (BOOT: TE block-and-release, receiver whip).
+    const kind = id => (P[id].attached ? 'attached' : P[id].group === 'rec' && !P[id].inBack ? 'receiver' : 'back');
     const give = (id, name, side) => {
-      const alt = P[id].attached && slots.attached && slots.attached[name];
+      const alt = slots.byPlayer && slots.byPlayer[name] && slots.byPlayer[name][kind(id)];
       K.route(play, id, alt || name, side);
       done.push(id);
     };

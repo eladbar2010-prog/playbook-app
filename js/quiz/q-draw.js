@@ -55,11 +55,15 @@
     return out && out.turn >= (min || BREAK_MIN) ? out : null;
   }
 
-  // Direction word relative to the player: inside / outside / back toward the line / upfield.
+  /* Direction word relative to the player: back toward the line / upfield / upfield and inside or outside
+   * (diagonal) / inside / outside. A direction check fails only when the angle is off AND the words differ,
+   * so a reason never reads "you went X, the route goes X". */
   function dirWord(v, outSign) {
     if (v.y < -0.5 * Math.abs(v.x)) return '@dirw.back';
-    if (v.y > 1.2 * Math.abs(v.x)) return '@dirw.up';
-    return v.x * outSign > 0 ? '@dirw.out' : '@dirw.in';
+    const side = v.x * outSign > 0 ? 'out' : 'in';
+    if (v.y > 2.4 * Math.abs(v.x)) return '@dirw.up';                                 // within ~23° of straight up
+    if (v.y > 0.45 * Math.abs(v.x)) return side === 'out' ? '@dirw.upOut' : '@dirw.upIn'; // diagonal
+    return '@dirw.' + side;
   }
 
   const fail = (key, params) => ({ result: 'wrong', why: { key, params: params || null } });
@@ -72,7 +76,7 @@
   const isPull = (pts, s) => Math.min.apply(null, pts.map(p => p.y)) < s.y - 0.8 &&
     Math.max.apply(null, pts.map(p => Math.abs(p.x - s.x))) > 1.5;
   function lineWord(v, s, pos, pull) {
-    if (pull) return '@dirw.pull';
+    if (pull) return v.x < 0 ? '@dirw.pullLeft' : '@dirw.pullRight'; // a pull to the wrong side is a wrong pull
     if (Math.abs(v.x) <= 0.45 * v.y) return '@dirw.up';
     if (pos === 'C' || !s.x) return v.x < 0 ? '@dirw.left' : '@dirw.right';
     return v.x * Math.sign(s.x) > 0 ? '@dirw.out' : '@dirw.in';
@@ -86,6 +90,7 @@
     const words = { mine: lineWord(dv, s, pos, dp), right: lineWord(cv, s, pos, cp) };
     if (cp !== dp) return fail('why.lineDir', words);
     if (cp) return Math.sign(cv.x) === Math.sign(dv.x) ? { result: 'correct' } : fail('why.lineDir', words);
+    if (words.mine === words.right) return { result: 'correct' }; // same direction word: the idea is right
     return angDiff(cv, dv) <= LINE_TOL ? { result: 'correct' } : fail('why.lineDir', words);
   }
 
@@ -128,16 +133,18 @@
     const Dd = simplify(d, Math.max(0.4, Math.min(1.2, keyLen * 0.4))), db = breakOf(Dd, DRAWN_BREAK_MIN);
     const cFirst = sub(cb ? C[cb.i] : C[C.length - 1], C[0]);
     const dFirst = sub(db ? Dd[db.i] : Dd[Dd.length - 1], Dd[0]);
-    if (angDiff(cFirst, dFirst) > START_TOL) {
-      return fail('why.start', { mine: dirWord(dFirst, outSign), right: dirWord(cFirst, outSign) });
+    const sw = { mine: dirWord(dFirst, outSign), right: dirWord(cFirst, outSign) };
+    if (angDiff(cFirst, dFirst) > START_TOL && sw.mine !== sw.right) {
+      return fail('why.start', sw);
     }
     if (!cb) return db && db.turn > EXTRA_BREAK ? fail('why.extraBreak') : { result: 'correct' };
     if (!db) return fail('why.noBreak', { c: yd(C[cb.i].y) });
     if (Math.abs(Dd[db.i].y - C[cb.i].y) > DEPTH_TOL) return fail('why.depth', { d: yd(Dd[db.i].y), c: yd(C[cb.i].y) });
     const cAfter = sub(C[cb.i + 1], C[cb.i]);
     const dAfter = sub(Dd[Dd.length - 1], Dd[db.i]);
-    if (angDiff(cAfter, dAfter) > AFTER_TOL) {
-      return fail('why.after', { mine: dirWord(dAfter, outSign), right: dirWord(cAfter, outSign) });
+    const aw = { mine: dirWord(dAfter, outSign), right: dirWord(cAfter, outSign) };
+    if (angDiff(cAfter, dAfter) > AFTER_TOL && aw.mine !== aw.right) {
+      return fail('why.after', aw);
     }
     return { result: 'correct' };
   }

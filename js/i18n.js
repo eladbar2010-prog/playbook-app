@@ -157,9 +157,12 @@
       'dirw.out': 'outside',
       'dirw.back': 'back toward the line',
       'dirw.up': 'upfield',
+      'dirw.upIn': 'upfield and inside',
+      'dirw.upOut': 'upfield and outside',
       'dirw.left': 'to the left',
       'dirw.right': 'to the right',
-      'dirw.pull': 'behind the line (pull)',
+      'dirw.pullLeft': 'behind the line to the left (pull)',
+      'dirw.pullRight': 'behind the line to the right (pull)',
       'why.lineDir': 'You blocked {mine}, the block goes {right}.',
 
       // Offensive line (by slot). {def} = the defender you block.
@@ -204,6 +207,7 @@
       'route.in': 'Run 10 yards straight up, then cut across toward the middle of the field (10-yard in).',
       'route.drag': 'Run across the field close to the line, about 3 yards deep, toward the side the QB runs to (drag).',
       'route.flat': 'Run a few steps, then out toward the sideline on the side the QB rolls to, close to the line (flat).',
+      'route.whip': 'Take 3–4 steps angled inside, like a slant, to about 3 yards. Plant your foot, turn back outside toward your sideline and run flat at about 3 yards (whip).',
 
       'motion.CAB': 'come in and stop next to the last player on the line',
       'motion.BUS': 'run across the formation to the other side',
@@ -356,9 +360,12 @@
       'dirw.out': 'החוצה',
       'dirw.back': 'אחורה לכיוון הקו',
       'dirw.up': 'קדימה',
+      'dirw.upIn': 'קדימה ופנימה',
+      'dirw.upOut': 'קדימה והחוצה',
       'dirw.left': 'שמאלה',
       'dirw.right': 'ימינה',
-      'dirw.pull': 'מאחורי הקו (pull)',
+      'dirw.pullLeft': 'מאחורי הקו שמאלה (pull)',
+      'dirw.pullRight': 'מאחורי הקו ימינה (pull)',
       'why.lineDir': 'חסמת {mine}, החסימה הולכת {right}.',
 
       'ol.drive': 'drive block על ה-{def}: צא ישר עליו ודחוף אותו אחורה.',
@@ -401,6 +408,7 @@
       'route.in': 'רוץ 10 יארד ישר קדימה, ואז חתוך לרוחב לכיוון אמצע המגרש (10-yard in).',
       'route.drag': 'רוץ לרוחב המגרש קרוב לקו, בעומק של בערך 3 יארד, לכיוון הצד שאליו רץ ה-QB (drag).',
       'route.flat': 'רוץ כמה צעדים ואז החוצה לכיוון הקו הצדדי בצד שאליו יוצא ה-QB, קרוב לקו (flat).',
+      'route.whip': 'צעד 3–4 צעדים באלכסון פנימה, כמו slant, לעומק של בערך 3 יארד. נעץ רגל, הסתובב חזרה החוצה לכיוון הקו הצדדי שלך ורוץ ישר בעומק של בערך 3 יארד (whip).',
 
       'motion.CAB': 'התקרב פנימה ועצור ליד השחקן האחרון על הקו',
       'motion.BUS': 'רוץ לרוחב המערך לצד השני',

@@ -34,7 +34,8 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - Take the concept's route runners (`slots.runners` in `js/data/concepts.js`), sort them by x starting from the
   play-side sideline, and give them the concept's routes in that order. Never QB, T or linemen; T always blocks.
 - Ordered concepts (SPRINT OUT, BOOT): fewer runners → drop routes from the end. Symmetric: OUTS = outermost each
-  side fade, rest 5-yard out; STOPS/SWORDS = everyone the same. An attached TE with the BOOT flat blocks first.
+  side fade, rest 5-yard out; STOPS/SWORDS = everyone the same. BOOT flat slot by player type
+  (`slots.byPlayer`): attached TE = block 1–2 s then flat, receiver = WHIP, back = flat.
 - BUBBLE goes to the side with two DETACHED receivers (attached ends, wings and backs don't count; both sides
   have two → strength side). The inner one runs the bubble, the next one out blocks for him, everyone else blocks.
 - Route orders live in data only. Change an order there; never add per-formation special cases in `pass.js`.
@@ -61,6 +62,8 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - Never quiz the QB. Positions: X, Z, H, Y, T, F and the linemen LT, LG, C, RG, RT (they see the box view).
 - Draw grading judges the idea (start direction, break depth, direction after the break; blocks = reach the spot;
   linemen = block direction). Correct / wrong only, with a one-line reason.
+  The reason names the check that failed; a direction check fails only if the angle is off AND the direction
+  words differ (never "you went up, the route goes up"). Test: open `tests/draw-reasons.html` (must say PASS).
 
 ## Layout
 - Mobile-first. Test 375×667 and 412×915 (portrait) and 667×375 (landscape): no page scroll during a quiz question
@@ -94,3 +97,4 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - Every lineman has a block type + target; no two linemen on one defender except a double team.
 - Check that all texts exist in both languages and no `{param}` is left unfilled.
 - Test in a real browser (headless Edge works: `msedge --headless=new --allow-file-access-from-files`).
+- Open `tests/*.html` in the browser: every test page must show PASS.

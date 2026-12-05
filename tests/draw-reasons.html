@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Test: "Draw your route" reasons</title>
+  <style>body { font: 14px/1.4 system-ui, sans-serif; margin: 16px; } .ok { color: #15803d; } .bad { color: #b91c1c; }</style>
+</head>
+<body>
+  <!-- Open from file:// (Edge/Chrome need --allow-file-access-from-files only for headless runs). -->
+  <h1>"Draw your route" grading: reasons</h1>
+  <p id="summary">running…</p>
+  <pre id="out"></pre>
+  <!-- Same scripts as index.html, without the app screens (app.js / pwa.js). -->
+  <script src="../js/i18n.js"></script>
+  <script src="../js/data/formations.js"></script>
+  <script src="../js/data/motions.js"></script>
+  <script src="../js/data/concepts.js"></script>
+  <script src="../js/data/calls.js"></script>
+  <script src="../js/data/glossary.js"></script>
+  <script src="../js/data/defense.js"></script>
+  <script src="../js/data/ol-rules.js"></script>
+  <script src="../js/engine.js"></script>
+  <script src="../js/concepts/run.js"></script>
+  <script src="../js/concepts/pass.js"></script>
+  <script src="../js/concepts/line.js"></script>
+  <script src="../js/field.js"></script>
+  <script src="../js/util.js"></script>
+  <script src="../js/glossary.js"></script>
+  <script src="../js/quiz/quiz.js"></script>
+  <script src="../js/quiz/q-draw.js"></script>
+  <script>
+  /* For every call and every player the quiz asks (not the QB), grade the exact path and many wrong
+   * drawings (start turned, break deeper / shallower, other direction after the break). Checks:
+   *   1. the exact path is graded correct;
+   *   2. a "wrong" reason never contradicts itself: when the reason names directions
+   *      (start / after the break / line block), "yours" and "the route's" must differ;
+   *   3. every reason has a text in both languages and no {param} left unfilled.
+   * Prints PASS / FAIL; #summary holds the count for headless runs. */
+  (function () {
+    const out = [], fails = [];
+    const draw = PB.quiz._types ? PB.quiz._types.draw : null;
+    const DIR_KEYS = ['why.start', 'why.after', 'why.lineDir'];
+    const POS = ['X', 'Z', 'H', 'Y', 'T', 'F', 'LT', 'LG', 'C', 'RG', 'RT'];
+    const rot = (v, deg) => { const a = deg * Math.PI / 180; return { x: v.x * Math.cos(a) - v.y * Math.sin(a), y: v.x * Math.sin(a) + v.y * Math.cos(a) }; };
+    // Turn the whole drawing around the start / from point i on, or move point i deeper.
+    const turnFrom = (pts, i, deg) => pts.map((p, k) => {
+      if (k <= i) return p;
+      const v = rot({ x: p.x - pts[i].x, y: p.y - pts[i].y }, deg);
+      return { x: pts[i].x + v.x, y: pts[i].y + v.y };
+    });
+    const deeper = (pts, i, dy) => pts.map((p, k) => (k >= i && k > 0 ? { x: p.x, y: p.y + dy } : p));
+    // Dense finger-like line through the points.
+    const dense = pts => { const o = [pts[0]]; for (let i = 1; i < pts.length; i++) for (let k = 1; k <= 8; k++) o.push({ x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * k / 8, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * k / 8 }); return o; };
+
+    let n = 0;
+    function check(play, pos, label, pts) {
+      const g = draw.grade(dense(pts), play, pos);
+      n++;
+      if (g.result !== 'wrong') return g;
+      const w = g.why, p = w.params || {};
+      if (DIR_KEYS.includes(w.key) && p.mine === p.right) {
+        fails.push(`#${play.id} ${play.call} ${pos} [${label}]: "${PB.t(w.key, p)}" (contradicts itself)`);
+      }
+      ['en', 'he'].forEach(l => {
+        if (!PB.i18n.has(w.key, l)) fails.push(`#${play.id} ${pos}: no ${l} text for ${w.key}`);
+        PB.i18n.setLang(l);
+        const s = PB.t(w.key, p);
+        if (/[{}]|@dirw/.test(s)) fails.push(`#${play.id} ${pos} ${l}: unfilled "${s}"`);
+      });
+      PB.i18n.setLang('en');
+      return g;
+    }
+
+    try {
+      if (!draw) throw new Error('PB.quiz._types.draw missing');
+      PB.i18n.setLang('en');
+      PB.data.calls.forEach(entry => {
+        let play;
+        try { play = PB.engine.buildPlay(entry); } catch (e) { fails.push(`#${entry.id} build error: ${e.message}`); return; }
+        POS.forEach(pos => {
+          if (!play.players[pos] || !play.paths[pos]) return;
+          const C = draw.correctPath(play, pos);
+          const exact = check(play, pos, 'exact', C);
+          if (exact.result !== 'correct') fails.push(`#${play.id} ${play.call} ${pos}: exact path graded wrong: ${PB.t(exact.why.key, exact.why.params)}`);
+          [20, 40, 60, 90, 135, -20, -40, -60, -90, -135].forEach(d => check(play, pos, 'start ' + d, turnFrom(C, 0, d)));
+          for (let i = 1; i < C.length - 1; i++) {
+            [45, 90, 150, -45, -90, -150].forEach(d => check(play, pos, `after #${i} ${d}`, turnFrom(C, i, d)));
+            [-5, 5, 8].forEach(dy => check(play, pos, `depth #${i} ${dy}`, deeper(C, i, dy)));
+          }
+          check(play, pos, 'straight up', [C[0], { x: C[0].x, y: C[0].y + 10 }]);
+        });
+      });
+    } catch (e) { fails.push('ERROR ' + e.stack); }
+
+    out.push(`${n} drawings graded, ${fails.length} problems`);
+    fails.slice(0, 60).forEach(f => out.push('FAIL ' + f));
+    const sum = document.getElementById('summary');
+    sum.textContent = fails.length ? `FAIL: ${fails.length} problems` : `PASS: ${n} drawings, every reason names the check that failed`;
+    sum.className = fails.length ? 'bad' : 'ok';
+    document.getElementById('out').textContent = out.join('\n');
+  })();
+  </script>
+</body>
+</html>
