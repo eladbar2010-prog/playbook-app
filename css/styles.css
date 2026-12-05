@@ -390,3 +390,19 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .mk-ring { fill: none; stroke-width: .26; pointer-events: none; }
 .mk-ring.ok { stroke: var(--good); }
 .mk-ring.bad { stroke: var(--bad); }
+
+/* ---- Installable app (js/pwa.js) ---- */
+.standalone .browser-only { display: none !important; }
+.home-actions .install-btn { grid-column: 1 / -1; }
+.ios-install { display: flex; align-items: flex-start; gap: 8px; margin: 8px 12px 0; padding: 10px 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
+.ios-install[hidden] { display: none; }
+.ios-install-text { flex: 1; min-width: 0; }
+.ios-install-text p { margin: 4px 0 0; display: flex; align-items: center; gap: 6px; font-size: .92rem; }
+.ios-ic { width: 22px; height: 22px; flex: none; color: #4ea1ff; }
+.ios-close { min-width: 44px; min-height: 44px; border: 0; background: transparent; color: var(--muted); font-size: 1.1rem; }
+.update-banner { position: fixed; z-index: 50; left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom));
+  min-height: 48px; padding: 8px 16px; border: 0; border-radius: 12px; background: var(--accent); color: #111;
+  font-weight: 800; font-size: .95rem; box-shadow: 0 6px 20px rgba(0, 0, 0, .45); }
+.update-banner[hidden] { display: none; }
+.install-btn[hidden] { display: none; }

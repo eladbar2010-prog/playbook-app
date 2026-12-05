@@ -9,7 +9,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" sizes="180x180">
+  <meta name="apple-mobile-web-app-title" content="Playbook">
   <link rel="stylesheet" href="css/styles.css">
   <title>Playbook Trainer</title>
 </head>
@@ -27,10 +29,22 @@
   <main>
     <!-- Home -->
     <section id="screen-home" class="screen">
+      <!-- iPhone Safari: how to install (js/pwa.js shows it) -->
+      <div id="ios-install" class="ios-install browser-only" hidden>
+        <div class="ios-install-text">
+          <b data-i18n="pwa.ios.title"></b>
+          <p><span data-i18n="pwa.ios.step1"></span>
+            <svg class="ios-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 11v9h14v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></p>
+          <p><span data-i18n="pwa.ios.step2"></span>
+            <svg class="ios-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></p>
+        </div>
+        <button type="button" class="ios-close" data-act="ios-close" data-i18n-aria="pwa.ios.close">✕</button>
+      </div>
       <div id="filters" class="filters" role="toolbar"></div>
       <div class="home-actions">
         <button id="btn-quiz" class="btn primary" type="button" data-i18n="home.quiz"></button>
         <button id="btn-glossary" class="btn" type="button" data-i18n="home.glossary"></button>
+        <button id="btn-install" class="btn install-btn browser-only" type="button" data-i18n="pwa.install" hidden></button>
       </div>
       <h2 class="section-title" data-i18n="home.plays"></h2>
       <ul id="call-list" class="call-list"></ul>
@@ -91,6 +105,8 @@
   </div>
 
   <!-- Classic scripts, single global namespace window.PB (works from file://) -->
+  <!-- New version installed in the background (js/pwa.js) -->
+  <button id="update-banner" class="update-banner" type="button" data-i18n="pwa.update" hidden></button>
   <script src="js/i18n.js"></script>
   <script src="js/data/formations.js"></script>
   <script src="js/data/motions.js"></script>
@@ -113,5 +129,6 @@
   <script src="js/quiz/q-draw.js"></script>
   <script src="js/quiz/q-who.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/pwa.js"></script>
 </body>
 </html>

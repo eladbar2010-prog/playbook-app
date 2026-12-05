@@ -5,7 +5,7 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 ## Tech
 - Classic `<script>` tags only, one global namespace `window.PB`. No ES modules, no build step, no npm.
 - Must work when index.html is opened from `file://` (no fetch of local files, no modules).
-- Script order matters (see index.html): i18n → data/* → engine → concepts/* (run, pass, line) → field → util → glossary → quiz/* → app.
+- Script order matters (see index.html): i18n → data/* → engine → concepts/* (run, pass, line) → field → util → glossary → quiz/* → app → pwa.
 - Keep files small and split by feature. New concept family → new file in `js/concepts/`; new quiz type → `js/quiz/q-*.js`.
 
 ## Folders
@@ -70,6 +70,17 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
   only (never the data). Defender letters are drawn on the top layer, above rings and quiz marks.
 - The box view (zoom + full defense) is for the five linemen only; everyone else gets the full field.
 - "Which picture is right?": the 4 pictures share one yard range (same scale).
+
+## PWA / offline
+- Installable app: `manifest.json` (start_url / scope "./", works under /playbook-app/ on GitHub Pages), PNG icons in
+  `icons/` (made from icon.svg; maskable = content inside the safe zone), `sw.js` + `js/pwa.js`.
+- `sw.js` caches every app file (cache first), so the app works fully offline after the first visit.
+- **Bump `CACHE_VERSION` in sw.js on every deploy**, or phones keep the old version. Users then see
+  "New version available – tap to refresh".
+- **Every new app file (js, css, icon) goes into `FILES` in sw.js**, or it is missing offline.
+- The service worker only runs over http(s); from file:// the app works without it.
+- Install UI: "Install app" button (Chrome/Android `beforeinstallprompt`), "Add to Home Screen" card on iPhone Safari
+  (dismiss is remembered). Mark browser-only UI with `.browser-only`: hidden when running installed (standalone).
 
 ## Git
 - Commit after every working change, with a clear message saying what changed.
