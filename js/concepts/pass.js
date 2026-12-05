@@ -149,11 +149,11 @@
     K.setPath(play, 'QB', 'route', [pt(qb.x, qb.y), pt(qb.x, qb.y - 0.8)], 0, 0.25);
     K.assign(play, 'QB', 'asg.qbBubble', null, 'qb');
     play.ball = [{ t: 0, who: 'C' }, { t: 0.08, who: 'QB' }].concat(bubble ? [{ t: 0.5, t0: 0.3, who: bubble }] : []);
-    // F-spot back takes the edge; T blocks just inside him (both: never the same spot).
+    // T: short protection block right next to the QB, on the side away from the bubble (the QB's back
+    // is turned to it when he throws). The F-spot back takes the edge on the bubble side.
+    if (P.T && !play.assign.T) K.blockTo(play, 'T', pt(qb.x - s * cfg.tProtect.dx, qb.y + cfg.tProtect.dy), 'asg.protect', null, 0.3);
     const fb = K.fBack(P);
-    [[fb, 0], ['T', fb && !play.assign[fb] ? 2.5 : 0]].forEach(([id, inset]) => {
-      if (id && P[id] && !play.assign[id]) K.blockTo(play, id, pt(s * (cfg.edge.dx - inset), cfg.edge.y), 'asg.edgePlay', null, 0.5);
-    });
+    if (fb && P[fb] && !play.assign[fb]) K.blockTo(play, fb, pt(s * cfg.edge.dx, cfg.edge.y), 'asg.edgePlay', null, 0.5);
     finishLine(play, cfg);
   };
 

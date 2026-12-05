@@ -100,7 +100,9 @@
     BUBBLE: {
       type: 'pass', rule: 'bubble',
       slots: { playSide: 'twoDetached', runners: ['X', 'Y', 'Z', 'H'], innermost: 'bubble', nextOut: 'asg.blockBubble' },
-      blockInDx: 1.5, blockDepth: 1.2, edge: { dx: 5, y: -2 }, sampleNumbers: ['90']
+      blockInDx: 1.5, blockDepth: 1.2, edge: { dx: 5, y: -2 },
+      tProtect: { dx: 1.6, dy: 0.4 },  // T: next to the QB, away from the bubble side
+      sampleNumbers: ['90']
     },
     BOOT: {
       type: 'pass', rule: 'boot',

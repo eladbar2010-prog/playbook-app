@@ -99,12 +99,17 @@
         `<button type="button" class="pic" data-i="${i}" aria-label="${i + 1}"><div class="field"></div></button>`).join('') +
       '</div></div>';
     const btns = Array.from(body.querySelectorAll('.pic'));
+    // Portrait: one picture per row, full width, so players get the full size. Landscape: 2x2 thumbnails.
+    const portrait = window.matchMedia('(orientation: portrait)').matches;
+    // All 4 pictures share one yard range (the union of their crops), so they are drawn at the same scale.
+    const frame = portrait ? q.options.map(o => PB.Field.cropView(o.play)).reduce((a, b) => ({
+      minX: Math.min(a.minX, b.minX), maxX: Math.max(a.maxX, b.maxX),
+      minY: Math.min(a.minY, b.minY), maxY: Math.max(a.maxY, b.maxY) })) : null;
     q.ui = {
       fields: btns.map((b, i) => {
         const f = new PB.Field(b.querySelector('.field'));
-        // Portrait: one picture per row, full width, so players get the full size. Landscape: 2x2 thumbnails.
-        const portrait = window.matchMedia('(orientation: portrait)').matches;
-        f.render(q.options[i].play, { showPaths: true, focus: q.pos, ghosts: false, defense: 'off', targets: false, minPx: portrait ? 28 : 0 });
+        f.render(q.options[i].play, { showPaths: true, focus: q.pos, ghosts: false, defense: 'off', targets: false,
+          minPx: portrait ? 28 : 0, frame });
         return f;
       })
     };

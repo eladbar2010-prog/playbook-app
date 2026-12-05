@@ -45,6 +45,10 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - Every block (line, TEs, backs, receivers) stores its target defender id from `js/data/defense.js`; double teams store
   the DL + the climber's linebacker; defenders left alone on purpose go in `play.unblocked`. Texts always name the target.
 - Attached TEs without a route copy the block of the tackle next to them, unless the concept has a `te` rule.
+- Pass plays (every concept with `type: 'pass'`): a lineman never goes downfield. His target is a down lineman,
+  never a linebacker or DB, and his path ends at most 1 yd past the LOS. A sliding lineman with nobody in his gap
+  blocks the gap (`gap: true`, no target); anyone else without a man helps the teammate next to him (`ol.help`).
+  Enforced once in `line.js` (`passGuard`), never per play.
 - `ol-rules.js` names targets with selectors (end, playEnd, playLB, backLB, nearLB, holeLB, or a defender label);
   `line.js` only interprets them — no per-call code. A QB read (`read`) is marked "unblocked (read)" in red.
 
@@ -62,6 +66,10 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - Mobile-first. Test 375×667 and 412×915 (portrait) and 667×375 (landscape): no page scroll during a quiz question
   (only "Which picture is right?" may scroll in portrait). In portrait the field sits right under the question, full width.
 - Players are never smaller than 28 px on screen, except where the 2-yard line spacing doesn't allow it.
+- No overlapping circles: `field.js` keeps a small on-screen gap and nudges players / defenders for display
+  only (never the data). Defender letters are drawn on the top layer, above rings and quiz marks.
+- The box view (zoom + full defense) is for the five linemen only; everyone else gets the full field.
+- "Which picture is right?": the 4 pictures share one yard range (same scale).
 
 ## Git
 - Commit after every working change, with a clear message saying what changed.

@@ -39,7 +39,7 @@
   function pick(c, kind, from, ok) {
     let best = null, bd = Infinity;
     defList(c, kind).forEach(d => {
-      if (!isFree(c, d) || (ok && !ok(d))) return;
+      if (!isFree(c, d) || (c.dlOnly && d.kind !== 'dl') || (ok && !ok(d))) return;
       const v = Math.abs(d.x - from.x) + 0.15 * Math.abs(d.y - from.y);
       if (v < bd) { bd = v; best = d; }
     });
@@ -143,6 +143,7 @@
     extra = extra || {};
     draw(play, id, type, t, s, extra);
     const key = type === 'pull' ? 'ol.pull.' + extra.to
+      : extra.help ? 'ol.help'
       : type === 'double' ? (extra.then ? 'ol.double' : 'ol.doubleStay')
       : type === 'drive' && extra.run ? 'ol.driveRun' : 'ol.' + type;
     K.assign(play, id, key, Object.assign({ def: t.id }, params), 'block');
@@ -227,8 +228,13 @@
     if (!rules.te) return;
     blockingTEs(play, c).forEach(id => {
       const p = play.players[id], r = rules.te[sgn(p.x) === c.s ? 'play' : 'back'];
-      if (!r || (r.type === 'climb') !== (phase === 'late')) return;
-      const [t, type] = resolve(c, r, p, r.type);
+      if (!r || (phase !== 'all' && (r.type === 'climb') !== (phase === 'late'))) return;
+      // A TE may share a man: on a pass play with every down lineman taken, the one closest to him.
+      let [t, type] = resolve(c, r, p, r.type);
+      if (c.dlOnly && (!t || t.kind !== 'dl')) {
+        t = defList(c, 'dl').filter(d => !c.left.has(d.id)).sort((a, b) => dist(a, p) - dist(b, p))[0];
+        type = r.type;
+      }
       c.taken.add(t.id); c.fixed.add(id);
       give(play, id, type, t, c.s, { dirTo: dirTo(c.s) });
     });
@@ -284,9 +290,56 @@
       const [t, used] = resolve(c, r, at(slot), type);
       finishSlot(slot, used, t, {}, { run: r.run });
     };
-    ORDER.filter(slot => rules[slot] && (ruleOf(slot).target || ruleOf(slot).of)).forEach(rest);
-    ORDER.forEach(rest);
+    // Pass plays: a lineman whose own block finds no down lineman waits until everyone else has one.
+    const open = [];
+    const restPass = slot => {
+      const r = ruleOf(slot);
+      if (!r || done.has(slot)) return;
+      const type = r.type === 'double' || r.type === 'pull' ? 'drive' : r.type;
+      const t = select(c, r.target, at(slot)) || (FIND[type] && FIND[type](c, at(slot)));
+      if (t) finishSlot(slot, type, t, {}, { run: r.run });
+      else if (!open.includes(slot)) open.push(slot);
+    };
+    const fixedFirst = ORDER.filter(slot => rules[slot] && (ruleOf(slot).target || ruleOf(slot).of));
+    if (!c.pass) { fixedFirst.forEach(rest); ORDER.forEach(rest); return S; }
+    fixedFirst.forEach(restPass); ORDER.forEach(restPass);
+    /* Nobody in his gap: a sliding lineman blocks his gap; anyone else takes a free down lineman
+     * in front of him, else helps the teammate next to him on his man. Never a linebacker. */
+    open.forEach(slot => {
+      const r = ruleOf(slot), l = at(slot);
+      if (r.type === 'slide') { giveGap(play, S[slot], c.sd); done.add(slot); return; }
+      const t = FIND.drive(c, l);
+      if (t) { finishSlot(slot, 'drive', t, {}, { run: r.run }); return; }
+      const mate = LINE.filter(id => id !== S[slot] && play.assign[id] && play.defense[play.assign[id].target])
+        .sort((a, b) => Math.abs(P[a].x - l.x) - Math.abs(P[b].x - l.x))[0];
+      if (!mate) { giveGap(play, S[slot], c.sd); done.add(slot); return; }
+      const d = play.defense[play.assign[mate].target];
+      give(play, S[slot], 'double', d, s, { mate }, { help: true });
+      done.add(slot);
+    });
     return S;
+  }
+
+  // A sliding lineman with no down lineman in his gap: he slides and blocks whoever comes through it.
+  function giveGap(play, id, sd) {
+    const l = play.players[id];
+    K.setPath(play, id, 'block', [pt(l.x, l.y), pt(l.x + sd * 1, l.y - 1)], 0, 0.3);
+    K.assign(play, id, 'ol.slideGap', { dirTo: dirTo(sd) }, 'block');
+    Object.assign(play.assign[id], { blockType: 'slide', gap: true });
+  }
+
+  /* ---- Pass plays: one check for every pass concept ----------------------------------------
+   * A lineman may not go downfield (ineligible man downfield): his target is a down lineman (or his
+   * gap), and his path never ends more than 1 yard past the line of scrimmage. */
+  const PASS_MAX_Y = 1;
+  function passGuard(play) {
+    LINE.forEach(id => {
+      const a = play.assign[id], path = play.paths[id];
+      if (!a) return;
+      if (a.target && play.defense[a.target].kind !== 'dl') throw new Error(`pass play: ${id} blocks ${a.target}, not a down lineman`);
+      if (a.then) throw new Error(`pass play: ${id} climbs to ${a.then}`);
+      if (path) path.pts.forEach(q => { if (q.y > PASS_MAX_Y) q.y = PASS_MAX_Y; });
+    });
   }
 
   // ---- 5. Attached tight ends without a rule: same block as the tackle next to them -------------
@@ -332,12 +385,17 @@
     play.olSide = s;
     const c = makeCtx(play, s);
     c.sd = sd;
+    const cd = D.concepts[conceptName];
+    c.pass = !!(cd && cd.type === 'pass');
     leaveAndLead(play, rules, c);
     tBlock(play, rules, c);
     aimOthers(play, c, false);
-    tightEndRules(play, rules, c, 'early');
+    if (!c.pass) tightEndRules(play, rules, c, 'early');
+    c.dlOnly = c.pass; // pass plays: the line (and the TEs' own rules) take down linemen only
     const S = lineJobs(play, rules, c);
-    tightEndRules(play, rules, c, 'late');
+    tightEndRules(play, rules, c, c.pass ? 'all' : 'late');
+    c.dlOnly = false;
+    if (c.pass) passGuard(play);
     tightEnds(play, c, S);
     aimOthers(play, c, true);
   }

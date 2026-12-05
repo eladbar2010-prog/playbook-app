@@ -336,6 +336,11 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   .qz-picture .qz-main { flex: none; }
   .pics { grid-template-columns: 1fr; gap: 10px; }
   .qz .pic .field-svg { height: auto; }
+  /* ... while the call and the question stay pinned under the app header */
+  .qz-picture .qz-bar { position: sticky; top: var(--hdr, 60px); z-index: 6; height: 44px; background: var(--bg);
+    margin: -6px -8px 0; padding: 0 8px; }
+  .qz-picture .qz-prompt { position: sticky; top: calc(var(--hdr, 60px) + 44px); z-index: 6; background: var(--bg);
+    margin: -6px -8px 0; padding: 2px 8px 6px; }
   .qz-picture .qz-foot { position: sticky; bottom: 0; background: var(--bg); padding: 6px 0 max(6px, env(safe-area-inset-bottom)); }
 }
 
@@ -377,3 +382,11 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   .answers { gap: 4px; }
   .draw-actions { grid-template-columns: 1fr; }
 }
+
+/* Defender letters sit on the top layer (above rings, paths and quiz marks); hidden with the defense */
+.def-off .def-top { display: none; }
+.def-top { pointer-events: none; }
+/* Quiz tap on a defender: a small hollow ring, the letter stays readable */
+.mk-ring { fill: none; stroke-width: .26; pointer-events: none; }
+.mk-ring.ok { stroke: var(--good); }
+.mk-ring.bad { stroke: var(--bad); }

@@ -177,6 +177,8 @@
       'ol.pull.kick': 'Pull and kick out the {def}: run behind the line and push him out from the inside.',
       'ol.pull.lead': 'Pull outside and lead for the ball carrier: block the {def}.',
       'ol.slide': 'Slide {dirTo} with the whole line, about 1 yard back, and block the {def} in your gap.',
+      'ol.slideGap': 'Slide {dirTo} with the whole line, about 1 yard back. Nobody is in your gap: block whoever comes through it. Stay at the line.',
+      'ol.help': 'Help the {mate} on the {def}: hit him together with the {mate} and stay at the line (pass play: never go downfield).',
       'route.blockFlat': 'Block for 1–2 seconds, then release to the flat: out toward the sideline on the side the QB rolls to (block-and-release).',
       'route.blockCrosser': 'Block for 1–2 seconds, then release: go up 4 yards and cross the field to the other side, about 15 yards deep (block-and-release).',
 
@@ -367,6 +369,8 @@
       'ol.pull.kick': 'pull ו-kick-out על ה-{def}: רוץ מאחורי הקו ודחוף אותו החוצה מבפנים.',
       'ol.pull.lead': 'pull החוצה והובל את נושא הכדור: חסום את ה-{def}.',
       'ol.slide': 'slide {dirTo} עם כל הקו, בערך יארד אחורה, וחסום את ה-{def} ב-gap שלך.',
+      'ol.slideGap': 'slide {dirTo} עם כל הקו, בערך יארד אחורה. אין אף אחד ב-gap שלך: חסום את מי שעובר בו. תישאר על הקו.',
+      'ol.help': 'עזור ל-{mate} על ה-{def}: פגע בו יחד עם ה-{mate} ותישאר על הקו (מהלך מסירה: אסור לעלות קדימה).',
       'route.blockFlat': 'חסום 1–2 שניות, ואז צא ל-flat: החוצה לכיוון הקו הצדדי בצד שאליו יוצא ה-QB (block-and-release).',
       'route.blockCrosser': 'חסום 1–2 שניות, ואז צא: עלה 4 יארד וחצה את המגרש לצד השני, בעומק של בערך 15 יארד (block-and-release).',
 

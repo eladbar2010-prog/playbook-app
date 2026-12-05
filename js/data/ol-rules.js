@@ -91,7 +91,10 @@
       STOPS: SLIDE_CALL,
       SWORDS: SLIDE_CALL,
       OUTS: SLIDE_CALL,
-      BUBBLE: REACH_SEAL,
+      // BUBBLE (team diagram WOLF RT 90 BUBBLE): every lineman and attached TE blocks forward, angled to
+      // the bubble side, on the nearest down lineman. Nobody climbs.
+      BUBBLE: { PST: { type: 'reach' }, PSG: { type: 'reach' }, C: { type: 'reach' }, BSG: { type: 'reach' }, BST: { type: 'reach' },
+        te: { play: { type: 'reach' }, back: { type: 'reach' } } },
       JET: REACH_SEAL
     }
   };

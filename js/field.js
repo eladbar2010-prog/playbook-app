@@ -9,12 +9,14 @@
   'use strict';
 
   const VIEW = { minX: -27, maxX: 27, minY: -10.5, maxY: 16.5 }; // the normal full view
-  const AREA = { minY: -20, maxY: 40 };  // grass drawn beyond it, so a tall quiz field never shows empty bands
+  const AREA = { minY: -35, maxY: 55 };  // grass drawn beyond it, so a tall quiz field never shows empty bands
   const BOX = { minX: -10, maxX: 10, minY: -4.5, maxY: 7.5 };     // the box: ±10 yd, 4.5 back to 7.5 deep
   const PORTRAIT = { back: 8, deep: 12, side: 3 };                // portrait crop (never cuts a player/path)
   const SIDELINE = 26.67;
   const HASH = 3.08;
   const R0 = 1.05;                                                 // base player radius (yards)
+  const R_MIN = 0.8;      // smallest player radius (yards) when neighbours are close
+  const GAP_PX = 3;       // on-screen gap kept between two circles
   const COLORS = { route: '#ffffff', block: '#ffffff', carry: '#ff3b30', fake: '#c9d3e0', motion: '#ffd60a' };
   const DASH = { motion: '0.8 0.55', fake: '0.05 0.5' };
   const PLAY_MS = 3000;   // post-snap phase
@@ -119,9 +121,14 @@
       `<text class="lbl" dy=".37em" text-anchor="middle" font-size="${p.id.length > 1 ? 0.78 : 1.15}">${p.id}</text></g>`;
   }
 
+  // Defender body (under the players); his letter is drawn on the top layer (defLabelMarkup).
   function defenderMarkup(d) {
     return `<g class="df ${d.kind}" data-did="${d.id}" transform="translate(${SX(d.x)} ${SY(d.y)})">` +
-      `<circle class="body" r="${R0}"/>` +
+      `<circle class="body" r="${R0}"/></g>`;
+  }
+  // Defender letters: above every path, player, ring and quiz marker, so a defender is never hidden.
+  function defLabelMarkup(d) {
+    return `<g class="df dlt ${d.kind}" data-dlt="${d.id}" transform="translate(${SX(d.x)} ${SY(d.y)})">` +
       `<text class="lbl" dy=".37em" text-anchor="middle" font-size="${d.id.length > 1 ? 0.78 : 1.15}">${d.id}</text></g>`;
   }
 
@@ -129,7 +136,7 @@
   function unblockedMarkup(play) {
     return (play.unblocked || []).map(u => {
       const d = play.defense[u.id];
-      return `<g class="unbl${u.read ? ' read' : ''}" transform="translate(${SX(d.x)} ${SY(d.y)})">` +
+      return `<g class="unbl${u.read ? ' read' : ''}" data-uid="${u.id}" transform="translate(${SX(d.x)} ${SY(d.y)})">` +
         '<path d="M1.1 -1.9 l.9 .9 M2 -1.9 l-.9 .9" stroke="#ff6b6b" stroke-width=".28" stroke-linecap="round"/>' +
         `<text y="2.4" text-anchor="middle" font-size=".8">${tt(u.note)}</text></g>`;
     }).join('');
@@ -216,7 +223,8 @@
       }
       s += '<g class="players">' + ids.map(id => playerMarkup(play.players[id])).join('') + '</g>';
       s += '<ellipse class="ball" rx=".5" ry=".32" fill="#8a4b1c" stroke="#fff" stroke-width=".08"/>';
-      s += '<g class="overlay"></g></svg>';
+      s += '<g class="overlay"></g>';
+      s += '<g class="def-top">' + (play.defOrder || []).map(id => defLabelMarkup(play.defense[id])).join('') + '</g></svg>';
       this.el.innerHTML = s;
 
       this.svg = this.el.querySelector('svg');
@@ -226,8 +234,16 @@
       this.el.querySelectorAll('[data-pid]').forEach(n => { this.nodes[n.getAttribute('data-pid')] = n; });
       this.defNodes = {};
       this.el.querySelectorAll('[data-did]').forEach(n => { this.defNodes[n.getAttribute('data-did')] = n; });
+      this.defLbls = {};
+      this.el.querySelectorAll('[data-dlt]').forEach(n => { this.defLbls[n.getAttribute('data-dlt')] = n; });
+      this.unblNodes = Array.from(this.el.querySelectorAll('[data-uid]'));
       this.pathNodes = Array.from(this.el.querySelectorAll('.path'));
       this.ballNode = this.el.querySelector('.ball');
+      this.ids = ids;
+      this._tg = null;     // last drawTargets() call, redrawn after a re-layout
+      this.offs = {};      // display-only nudges of the players (pre-snap), in yards
+      this.dpos = {};      // display positions of the defenders
+      this.radius = {};    // drawn radius of each player / defender
       this.spacing = spacingOf(play, ids);
       this.setView(opts.view, false);
       this.setFocus(opts.focus || null);
@@ -239,7 +255,8 @@
     /* The view to show. opts.fill: the field box is sized by the page (quiz), so show more depth
      * instead of leaving empty bands above and below (deeper first, then further back). */
     target() {
-      const v = Object.assign({}, this.viewName === 'box' ? BOX : this.fullView());
+      // opts.frame: a fixed yard range (the 4 pictures of one question share it).
+      const v = Object.assign({}, this.viewName === 'box' ? BOX : this.opts.frame || this.fullView());
       if (this.svg) this.svg.style.height = '';
       if (!this.opts.fill) return v;
       const r = this.el.getBoundingClientRect();
@@ -295,22 +312,104 @@
       if (!px) return;
       const ppy = Math.min(px / (this.vb.maxX - this.vb.minX), this.svg.getBoundingClientRect().height / (this.vb.maxY - this.vb.minY) || Infinity);
       const want = Math.max(R0, (this.opts.minPx || 0) / 2 / ppy);
+      const gap = GAP_PX / ppy;
       const size = (node, id, r) => {
         const body = node.querySelector('.body');
-        if (body.tagName === 'rect') {
+        if (body && body.tagName === 'rect') {
           ['x', 'y'].forEach(a => body.setAttribute(a, r2(-r)));
           body.setAttribute('width', r2(2 * r)); body.setAttribute('height', r2(2 * r));
-        } else body.setAttribute('r', r2(r));
+        } else if (body) body.setAttribute('r', r2(r));
         const ring = node.querySelector('.ring');
         if (ring) ring.setAttribute('r', r2(r + 0.7));
         const hit = node.querySelector('.hit');
         if (hit) hit.setAttribute('r', r2(Math.max(2.1, r + 0.5)));
-        node.querySelector('.lbl').setAttribute('font-size', r2(r * (id.length > 1 ? 0.74 : 1.1)));
+        const lbl = node.querySelector('.lbl');
+        if (lbl) lbl.setAttribute('font-size', r2(r * (id.length > 1 ? 0.74 : 1.1)));
       };
-      Object.keys(this.nodes).forEach(id => size(this.nodes[id], id, Math.min(want, Math.max(R0, (this.spacing[id] || 9) * 0.49))));
-      const defWant = Math.min(want, 1.6);
-      Object.keys(this.defNodes).forEach(id => size(this.defNodes[id], id, defWant));
+      // Offense: as big as wanted, but a close neighbour (the 2-yd line spacing) caps it, never below R_MIN.
+      const rad = {};
+      this.ids.forEach(id => { rad[id] = Math.min(want, Math.max(R_MIN, (this.spacing[id] || 9) / 2 - gap / 2)); });
+      const defR = Math.min(want, 1.6);
+      // Faint defense (full view): only the letter shows, so it needs less room than a circle.
+      const defHit = this.svg.classList.contains('def-full') ? defR : defR * 0.6;
+      this.radius = rad;
+      this.defR = defR;
+      this.layout(rad, defHit, gap);
+      Object.keys(this.nodes).forEach(id => size(this.nodes[id], id, rad[id]));
+      Object.keys(this.defNodes).forEach(id => size(this.defNodes[id], id, defR));
+      Object.keys(this.defLbls).forEach(id => size(this.defLbls[id], id, defR));
+      const tr = p => `translate(${SX(p.x)} ${SY(p.y)})`;
+      Object.keys(this.defNodes).forEach(id => this.defNodes[id].setAttribute('transform', tr(this.dpos[id])));
+      Object.keys(this.defLbls).forEach(id => this.defLbls[id].setAttribute('transform', tr(this.dpos[id])));
+      this.unblNodes.forEach(n => n.setAttribute('transform', tr(this.dpos[n.getAttribute('data-uid')])));
+      if (!this.raf) this.placeAt('pre', 0);
+      if (this._tg) this.drawTargets.apply(this, this._tg);
     }
+
+    /* Display-only layout (the play data never changes):
+     *   offensive circles keep a small gap between them; if the smallest circle size still overlaps,
+     *   they are pushed apart a little (linemen move less than the others);
+     *   a defender that would sit on an offensive player is pushed up / outward, defenders apart. */
+    layout(rad, defHit, gap) {
+      const P = this.data.players, ids = this.ids;
+      const pos = {};
+      ids.forEach(id => { pos[id] = { x: P[id].x0, y: P[id].y0 }; });
+      const w = id => (Field.isLine(id) ? 0.25 : 1);
+      const apart = (a, b, need, wa, wb) => { // push a and b to distance `need`; false if already there
+        let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+        if (d >= need - 1e-3) return false;
+        if (d < 1e-3) { dx = 1; dy = 0; d = 1; } else { dx /= d; dy /= d; }
+        const k = (need - Math.min(d, need)) / (wa + wb);
+        a.x -= dx * k * wa; a.y -= dy * k * wa; b.x += dx * k * wb; b.y += dy * k * wb;
+        return true;
+      };
+      for (let it = 0; it < 40; it++) {
+        let moved = false;
+        for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+          const a = ids[i], b = ids[j];
+          if (apart(pos[a], pos[b], rad[a] + rad[b] + gap, w(a), w(b))) moved = true;
+        }
+        if (!moved) break;
+      }
+      this.offs = {};
+      ids.forEach(id => { this.offs[id] = { x: pos[id].x - P[id].x0, y: pos[id].y - P[id].y0 }; });
+
+      const defs = this.data.defOrder || [];
+      const dp = {};
+      defs.forEach(id => { const d = this.data.defense[id]; dp[id] = { x: d.x, y: d.y }; });
+      for (let it = 0; it < 40; it++) {
+        let moved = false;
+        defs.forEach(did => {
+          const d = dp[did];
+          ids.forEach(id => {
+            const o = pos[id], need = defHit + rad[id] + gap;
+            let dx = d.x - o.x, dy = d.y - o.y;
+            const dd = Math.hypot(dx, dy);
+            if (dd >= need - 1e-3) return;
+            // Away from the player, and always a bit upfield (the defense side of the ball).
+            dx = dd < 1e-3 ? 0 : dx / dd; dy = dd < 1e-3 ? 1 : dy / dd;
+            if (dy < 0.5) dy = 0.5;
+            const n = Math.hypot(dx, dy);
+            const step = need - dd;
+            d.x += dx / n * step; d.y += dy / n * step;
+            moved = true;
+          });
+        });
+        for (let i = 0; i < defs.length; i++) for (let j = i + 1; j < defs.length; j++) {
+          if (apart(dp[defs[i]], dp[defs[j]], 2 * defHit + gap, 1, 1)) moved = true;
+        }
+        if (!moved) break;
+      }
+      this.dpos = dp;
+    }
+
+    // Where a player / defender is drawn before the snap (after the display nudges).
+    shownAt(id) {
+      const p = this.data.players[id], o = this.offs[id] || { x: 0, y: 0 };
+      return { x: p.x0 + o.x, y: p.y0 + o.y };
+    }
+    defPos(id) { return this.dpos[id] || this.data.defense[id]; }
+    defRadius() { return this.defR || R0; }
 
     // Highlight one player + his paths; dim everyone else. null = clear. Rings his block target.
     setFocus(id) {
@@ -334,10 +433,11 @@
     drawTargets(id, override) {
       if (!this.targetG) return;
       this.targetG.innerHTML = '';
+      this._tg = [id, override];
       const a = override || (id && this.data.assign[id]);
       if (!a || !a.target || !this.data.defense[a.target]) return;
-      const p = this.data.players[id], d1 = this.data.defense[a.target], d2 = a.then && this.data.defense[a.then];
-      const from = p ? { x: p.x0, y: p.y0 } : null;
+      const p = this.data.players[id], d1 = this.defPos(a.target), d2 = a.then && this.defPos(a.then);
+      const from = p ? this.shownAt(id) : null;
       let s = '';
       if (from) s += `<line class="tg-line" x1="${SX(from.x)}" y1="${SY(from.y)}" x2="${SX(d1.x)}" y2="${SY(d1.y)}"/>`;
       s += `<circle class="tg-ring" cx="${SX(d1.x)}" cy="${SY(d1.y)}" r="1.9"/>`;
@@ -352,9 +452,9 @@
     // Defender nearest to a point (quiz taps), within maxD yards.
     defenderAt(x, y, maxD) {
       let best = null, bd = maxD || 2.5;
-      Object.values(this.data.defense || {}).forEach(d => {
-        const v = Math.hypot(d.x - x, d.y - y);
-        if (v <= bd) { bd = v; best = d.id; }
+      Object.values(this.data.defense || {}).forEach(d0 => {
+        const d = this.defPos(d0.id), v = Math.hypot(d.x - x, d.y - y);
+        if (v <= bd) { bd = v; best = d0.id; }
       });
       return best;
     }
@@ -393,8 +493,13 @@
     }
 
     placeAt(phase, u) {
+      const m = this.data.motion;
       Object.keys(this.nodes).forEach(id => {
-        const p = this.posAt(id, phase, u);
+        const q = this.posAt(id, phase, u), p = { x: q.x, y: q.y }, o = this.offs[id]; // copy: never move path data
+        // The display nudge belongs to the pre-snap picture: it fades out once he moves.
+        const k = !o ? 0 : phase === 'pre' ? 1 : phase === 'motion' ? (m && m.player === id ? 1 - u : 1)
+          : phase === 'play' ? Math.max(0, 1 - u * 4) : u;
+        if (k) { p.x += o.x * k; p.y += o.y * k; }
         this.nodes[id].setAttribute('transform', `translate(${SX(p.x)} ${SY(p.y)})`);
       });
       const b = this.ballAt(phase, u);
@@ -459,6 +564,9 @@
   Field.pathMarkup = (pts, kind, end, cls) => `<g class="${cls || ''}">${pathMarkup('ov', { kind, end, pts }, false)}</g>`;
   Field.markerMarkup = markerMarkup;
   Field.lineMarkup = (a, b, cls) => `<line class="${cls || ''}" x1="${SX(a.x)}" y1="${SY(a.y)}" x2="${SX(b.x)}" y2="${SY(b.y)}"/>`;
+  Field.cropView = cropView;
+  // Field.ringMarkup: hollow ring (quiz taps), the letter under it stays readable.
+  Field.ringMarkup = (x, y, cls, r) => `<circle class="mk-ring ${cls || ''}" cx="${SX(x)}" cy="${SY(y)}" r="${r2(r)}"/>`;
   Field.isLine = id => ['LT', 'LG', 'C', 'RG', 'RT'].includes(id);
 
   PB.Field = Field;

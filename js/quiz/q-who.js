@@ -31,9 +31,10 @@
     const paint = () => {
       prompt.textContent = needThen() ? t('quiz.who.then') : t('quiz.who.prompt', { pos: q.pos });
       field.clearOverlay();
+      // A hollow ring just outside the tapped defender: his letter (top layer) stays readable.
       q.taps.forEach((id, i) => {
-        const d = play.defense[id], ok = id === (i === 0 ? q.target : q.then);
-        field.addOverlay(PB.Field.markerMarkup(d.x, d.y, 'ov-tap ' + (ok ? 'ok' : 'bad'), '', 0.55));
+        const d = field.defPos(id), ok = id === (i === 0 ? q.target : q.then);
+        field.addOverlay(PB.Field.ringMarkup(d.x, d.y, ok ? 'ok' : 'bad', field.defRadius() + 0.35));
       });
     };
     const reveal = () => {
