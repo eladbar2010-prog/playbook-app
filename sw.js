@@ -5,7 +5,7 @@
  * Only runs over http(s); opened from file:// the app works without it.
  */
 'use strict';
-const CACHE_VERSION = 'v4';
+const CACHE_VERSION = 'v5';
 const CACHE = 'playbook-' + CACHE_VERSION;
 const FILES = [
   './',

@@ -36,6 +36,7 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - Ordered concepts (SPRINT OUT, BOOT): fewer runners → drop routes from the end. Symmetric: OUTS = outermost each
   side fade, rest 5-yard out; STOPS/SWORDS = everyone the same. BOOT flat slot by player type
   (`slots.byPlayer`): attached TE = block 1–2 s then flat, receiver = WHIP, back = flat.
+  BOOT routes come ONLY from slot order (go · flat · crosser · post); no other TE or per-player override.
 - BUBBLE goes to the side with two DETACHED receivers (attached ends, wings and backs don't count; both sides
   have two → strength side). The inner one runs the bubble, the next one out blocks for him, everyone else blocks.
 - Route orders live in data only. Change an order there; never add per-formation special cases in `pass.js`.

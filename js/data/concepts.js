@@ -48,7 +48,6 @@
     out:       { pts: [{ dx: 0, y: 5 }, { dx: 5, y: 5 }] },
     post:      { pts: [{ dx: 0, y: 10 }, { dx: -5, y: 16 }] },
     crosser:   { pts: [{ dx: 0, y: 4 }, { cross: 14, y: 15 }] },
-    blockCrosser: { blockFirst: { dy: 0.7, t: 0.35 }, pts: [{ dx: 0, y: 4 }, { cross: 14, y: 15 }] },
     // whip: 3–4 steps angled inside (like a slant) to ~3 yd, plant, turn back OUTSIDE (his own sideline), flat at ~3 yd
     whip:      { pts: [{ dx: -2, y: 3 }, { dx: 6, y: 3 }] },
     bubble:    { pts: [{ dx: 2, y: -3.5 }, { dx: 5, y: -3 }, { dx: 7, y: 0.5 }] }
@@ -111,11 +110,9 @@
     BOOT: {
       type: 'pass', rule: 'boot',
       slots: { playSide: 'number', runners: ['X', 'Y', 'Z', 'H', 'F'], order: ['go', 'flat', 'crosser', 'post'],
-        // Attached TEs on both sides: boot side -> flat, other side -> crosser; both block 1–2 s first.
-        attachedRoutes: { play: 'flat', back: 'crosser' },
-        // The route a slot gets depends on WHO runs it (attached TE / detached receiver / back):
+        // Routes come ONLY from slot order (after motion). The one per-player change, the flat slot:
         //   flat slot: TE blocks 1–2 s then releases to the flat; a receiver runs the WHIP; a back runs the flat.
-        byPlayer: { flat: { attached: 'blockFlat', receiver: 'whip' }, crosser: { attached: 'blockCrosser' } } },
+        byPlayer: { flat: { attached: 'blockFlat', receiver: 'whip' } } },
       qbEnd: { dx: 9, y: -4.5 },  // ~7 yards outside the tackle, curved path
       blockDepth: 1.2, meshT: 0.2,
       sampleNumbers: ['621', '622']

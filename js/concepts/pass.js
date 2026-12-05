@@ -58,19 +58,8 @@
       done.push(id);
     };
     if (slots.order) {
-      // attachedRoutes: the first attached end on each side takes that side's route (BOOT: play side
-      // flat, other side crosser); the other runners take the remaining routes in slot order.
-      let order = slots.order.slice(), rest = list;
-      if (slots.attachedRoutes) {
-        [['play', s], ['back', -s]].forEach(([k, side]) => {
-          const name = slots.attachedRoutes[k], id = rest.find(i => P[i].attached && sgn(P[i].x) === side);
-          if (!name || !id) return;
-          give(id, name, s);
-          rest = rest.filter(i => i !== id);
-          order.splice(order.indexOf(name), 1);
-        });
-      }
-      rest.forEach((id, i) => { if (order[i]) give(id, order[i], s); });
+      // Slot order only: the i-th runner from the play-side sideline gets the i-th route.
+      list.forEach((id, i) => { if (slots.order[i]) give(id, slots.order[i], s); });
     } else if (slots.each) {
       list.forEach(id => give(id, slots.each, own(id)));
     } else if (slots.ends) {
