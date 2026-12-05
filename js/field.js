@@ -146,7 +146,7 @@
   function markerMarkup(x, y, cls, label, r) {
     return `<g class="mk ${cls || ''}" transform="translate(${SX(x)} ${SY(y)})">` +
       `<circle class="mk-body" r="${r || R0}"/>` +
-      (label ? `<text class="lbl" dy=".37em" text-anchor="middle" font-size="${label.length > 1 ? 0.78 : 1.15}">${label}</text>` : '') +
+      (label ? `<text class="lbl" dy=".37em" text-anchor="middle" font-size="${r2((r || R0) * (label.length > 1 ? 0.74 : 1.1))}">${label}</text>` : '') +
       '</g>';
   }
 
@@ -201,6 +201,7 @@
 
     /* opts: { showPaths (true), focus: id, hide: id, only: id (paths of one player only), ghosts (true),
      *         view: 'full'|'box', defense: 'auto'|'full'|'off', minPx: smallest player size on screen (28),
+     *         strictMin: minPx for everyone, close players are nudged apart (spot quiz), frame: fixed yard range,
      *         targets: ring the focused player's block target (true), fill: use the whole field box } */
     render(play, opts) {
       opts = Object.assign({ showPaths: true, ghosts: true, view: 'full', defense: 'auto', minPx: 28, targets: true }, opts);
@@ -240,11 +241,12 @@
       this.pathNodes = Array.from(this.el.querySelectorAll('.path'));
       this.ballNode = this.el.querySelector('.ball');
       this.ids = ids;
+      this.layoutIds = play.order.slice(); // a hidden player (spot quiz) still holds his place in the layout
       this._tg = null;     // last drawTargets() call, redrawn after a re-layout
       this.offs = {};      // display-only nudges of the players (pre-snap), in yards
       this.dpos = {};      // display positions of the defenders
       this.radius = {};    // drawn radius of each player / defender
-      this.spacing = spacingOf(play, ids);
+      this.spacing = spacingOf(play, this.layoutIds);
       this.setView(opts.view, false);
       this.setFocus(opts.focus || null);
       this.placeAt('pre', 0);
@@ -328,7 +330,8 @@
       };
       // Offense: as big as wanted, but a close neighbour (the 2-yd line spacing) caps it, never below R_MIN.
       const rad = {};
-      this.ids.forEach(id => { rad[id] = Math.min(want, Math.max(R_MIN, (this.spacing[id] || 9) / 2 - gap / 2)); });
+      // opts.strictMin: every player gets the full minimum size; the layout nudges them apart instead.
+      this.layoutIds.forEach(id => { rad[id] = this.opts.strictMin ? want : Math.min(want, Math.max(R_MIN, (this.spacing[id] || 9) / 2 - gap / 2)); });
       const defR = Math.min(want, 1.6);
       // Faint defense (full view): only the letter shows, so it needs less room than a circle.
       const defHit = this.svg.classList.contains('def-full') ? defR : defR * 0.6;
@@ -351,13 +354,19 @@
      *   they are pushed apart a little (linemen move less than the others);
      *   a defender that would sit on an offensive player is pushed up / outward, defenders apart. */
     layout(rad, defHit, gap) {
-      const P = this.data.players, ids = this.ids;
+      const P = this.data.players, ids = this.layoutIds;
       const pos = {};
       ids.forEach(id => { pos[id] = { x: P[id].x0, y: P[id].y0 }; });
       const w = id => (Field.isLine(id) ? 0.25 : 1);
       const apart = (a, b, need, wa, wb) => { // push a and b to distance `need`; false if already there
         let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
         if (d >= need - 1e-3) return false;
+        // Side by side (the line): spread sideways only, so a line stays a line.
+        if (Math.abs(dy) < 0.6) {
+          const sx = dx >= 0 ? 1 : -1, k = (Math.sqrt(need * need - dy * dy) - Math.abs(dx)) / (wa + wb);
+          a.x -= sx * k * wa; b.x += sx * k * wb;
+          return true;
+        }
         if (d < 1e-3) { dx = 1; dy = 0; d = 1; } else { dx /= d; dy /= d; }
         const k = (need - Math.min(d, need)) / (wa + wb);
         a.x -= dx * k * wa; a.y -= dy * k * wa; b.x += dx * k * wb; b.y += dy * k * wb;

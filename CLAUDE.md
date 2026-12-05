@@ -70,6 +70,8 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
   only (never the data). Defender letters are drawn on the top layer, above rings and quiz marks.
 - The box view (zoom + full defense) is for the five linemen only; everyone else gets the full field.
 - "Which picture is right?": the 4 pictures share one yard range (same scale).
+- "Where do you line up?": cropped to the formation (~8 yd behind, ~5 past the line), every player 28 px
+  (`strictMin`: the line is spread for display, never in the data); graded against the spot as drawn.
 
 ## PWA / offline
 - Installable app: `manifest.json` (start_url / scope "./", works under /playbook-app/ on GitHub Pages), PNG icons in

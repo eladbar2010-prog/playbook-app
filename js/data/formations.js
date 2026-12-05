@@ -63,8 +63,8 @@
       personnel: ['Green'],
       players: {
         Y: { x: 6,   y: -1, attached: true },
-        X: { x: 18,  y: -2 },
-        Z: { x: -18, y: -2 }
+        Z: { x: 18,  y: -2 },   // Z wide on the Y side
+        X: { x: -18, y: -2 }    // X wide on the other side
       }
     },
     TRIPS: {
