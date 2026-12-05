@@ -76,13 +76,20 @@
         Z: { x: 19, y: -1 }
       }
     },
+    // TREY: trips to the strength side where #3 (the innermost) is a tight end (Y attached).
     TREY: {
       personnel: ['Gold', 'White'],
+      // 11 personnel: Z wide (#1), H slot (#2), Y attached (#3); weak side X wide on the line.
       players: {
         X: { x: -17, y: -1 },   // on the line
         Y: { x: 6,   y: -1, attached: true },
-        H: { x: 10,  y: -2 },   // wing / slot
+        H: { x: 10,  y: -2 },   // slot
         Z: { x: 17,  y: -2 }
+      },
+      variants: {
+        // 12 personnel: X is the slot (#2); H is the second tight end, attached on the weak side
+        // (mirror spot of Y). Still 7 on the line: 5 + Y + H.
+        Gold: { players: { X: { x: 10, y: -2 }, H: { x: -6, y: -1, attached: true } } }
       }
     },
     TWINS: {
