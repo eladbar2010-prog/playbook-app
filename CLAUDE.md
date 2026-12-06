@@ -17,21 +17,37 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - `teams/<id>/team.js` — the config: `PB.teams.define({...})`: id, name, format, languages (first = default),
   storagePrefix, players (qb, center, linemen, order, positions, personnelOrder), call words (sides, near),
   glossary.numberTerm, field geometry, engine limits, quiz (positions, types, length, mix, lineJobs),
-  theme (`color` + `vars` = every CSS color variable), optional `manifest`, and `files` (data, rules).
+  theme (`color` + `vars` = every CSS color variable), optional `manifest`, optional `css` (extra stylesheets in the
+  team folder), and `files` (data, rules).
+- Optional config keys (a team without them looks and works like varsity; never read a team id instead):
+  `builder` (name in `PB.engine.builders`: the team builds its own plays, see JV), `defenses` (defense picker in the play
+  view + quiz), `legend` (legend items shown), `field.hash: 0` (no hash marks), `field.numberInset`, `field.ballSpot`,
+  `field.defenseFull` (defense as full circles), `field.tapDefense` (defenders tappable = "my position" on defense),
+  `field.minPx` (minimum player size), `quiz.defense` (defense positions: they get only `defense: true` quiz types),
+  `quiz.pickPlay` (play picker in the quiz setup), `quiz.fallback` (type when none fits), `quiz.gamify`
+  ({points, retryPoints, stars}: points, 🔥 streak, 1–3 stars per play, confetti, friendly "try again").
 - `js/team.js` (loader) stores the config as `PB.team`, sets the theme variables on <html>, gives `PB.store`
   (localStorage with the team's prefix) and loads the team's files with document.write (works from file://).
 - Theming: `css/styles.css` has no colors, only `var(--…)`; field / path colors in `field.js` are read from the same
   variables. A new team sets every variable in `theme.vars` (copy varsity's list) and may look completely different.
-- localStorage: always through `PB.store` with plain keys (`lang`, `myPos`, `showDef`, `iosHintOff`). Varsity's
-  prefix is `pb.` — never change it, or players lose their settings.
+- localStorage: always through `PB.store` with plain keys (`lang`, `myPos`, `showDef`, `iosHintOff`, `defense`,
+  `points`, `stars`, `bestStreak`). Varsity's prefix is `pb.`, JV's is `jv.` — never change them, or players lose their
+  settings; one team never reads or writes another team's keys.
 - New team: folder `teams/<id>/` (team.js, data/, rules/), its id in `teams/index.js`, every file in `FILES` in sw.js.
 
 ## Folders
 - `teams/varsity/` — the varsity team (11-man tackle): `team.js` config,
   `data/` declarative data ONLY (strings, formations, motions, concepts, calls, glossary, defense, ol-rules), no logic,
   `rules/run.js`, `pass.js` — concept rules (`PB.engine.rules[name]`), `rules/line.js` — OL jobs + block targets.
+- `teams/jv/` — the JV team (5v5 flag, ages 10–14, `?team=jv`): Q, S (snapper), X, Y, Z vs C, C (ids CL / CR), SS, FS, R.
+  No linemen, no box view, no blocking. `data/` = formations, routes (shapes in yards, `routeQuiz`, timing), defense
+  (MAN / 2-2 / HETS: alignment 7 yd, zones as ellipses), calls (one route per player), strings, glossary;
+  `rules/build.js` = builder `routes` (`PB.engine.builders.routes`: build, variants, routeChoices). Zone coverage =
+  the first receiver whose route enters the zone (computed from the route geometry), else keep dropping.
+  Own look in `theme.css` + `theme.vars`; own `manifest.json` (start_url `../../?team=jv`). No team switcher in the UI.
 - `js/team.js` — team loader. `js/engine.js` — parse a call → place players → apply motion → place the defense →
-  run the concept rule. Exposes `PB.engine.kit`.
+  run the concept rule. Exposes `PB.engine.kit`. A team with `builder` skips all that and builds with
+  `PB.engine.builders[builder].build(entry, opts, K)`.
 - `js/field.js` — SVG field render + animation, full / box view. `js/quiz/` — quiz controller + one file per question type.
 - `js/i18n.js` — shared UI strings; the team's own strings (assignments, routes, line jobs, personnel, motions, gaps,
   defense notes) are in `teams/<id>/data/strings.js` and merged in. `js/glossary.js` — term linking + popup.
@@ -82,7 +98,11 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - Every player on the field (QB, skill players, linemen) must have an assignment text in both languages.
 
 ## Quiz
-- Never quiz the QB. Positions: X, Z, H, Y, T, F and the linemen LT, LG, C, RG, RT (they see the box view).
+- Never quiz the QB. Positions (varsity): X, Z, H, Y, T, F and the linemen LT, LG, C, RG, RT (they see the box view).
+- Types for builder teams: `q-route.js` "What's your route?" (4 answers, each a small drawing + name, from
+  `routeChoices`) and `q-cover.js` "Who do you cover?" (defense: tap the offensive player; MAN = fixed man,
+  zone = first receiver into the zone, rusher / empty zone = "Nobody"). Option routes (`branches`) are drawn dashed
+  and a drawing is correct if it matches any branch.
 - Draw grading judges the idea (start direction, break depth, direction after the break; blocks = reach the spot;
   linemen = block direction). Correct / wrong only, with a one-line reason.
   The reason names the check that failed; a direction check fails only if the angle is off AND the direction
@@ -100,8 +120,9 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
   (`strictMin`: the line is spread for display, never in the data); graded against the spot as drawn.
 
 ## PWA / offline
-- Installable app: `manifest.json` (the default team's; start_url / scope "./" — never change them, installs depend on it;, works under /playbook-app/ on GitHub Pages), PNG icons in
-  `icons/` (made from icon.svg; maskable = content inside the safe zone), `sw.js` + `js/pwa.js`.
+- Installable app: `manifest.json` (the default team's; start_url / scope "./" — never change them, installs depend on it;
+  works under /playbook-app/ on GitHub Pages). Home-screen icons (both teams): `assets/icon-180.png` (apple-touch-icon),
+  `assets/icon-192.png` + `icon-512.png` (manifest). `icon.svg` + `icons/icon-192.png` = browser favicon. `sw.js` + `js/pwa.js`.
 - `sw.js` caches every app file (cache first), so the app works fully offline after the first visit.
 - **Bump `CACHE_VERSION` in sw.js on every deploy**, or phones keep the old version. Users then see
   "New version available – tap to refresh".
@@ -113,14 +134,16 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 ## Git
 - Commit after every working change, with a clear message saying what changed.
 - Never commit broken code: run the checks below first.
-- Push to `origin main` after each round.
+- Push to `origin main` after each round — unless the round says to work on a feature branch: then push only that
+  branch and never merge to main without the user's approval.
 
 ## Before reporting a change
 - Render every call: no build error, no missing player, no overlapping players (< 2 yd), no path off the field.
 - Every lineman has a block type + target; no two linemen on one defender except a double team.
 - Check that all texts exist in both languages and no `{param}` is left unfilled.
 - Test in a real browser (headless Edge works: `msedge --headless=new --allow-file-access-from-files`).
-- Open `tests/*.html` in the browser: every test page must show PASS.
+- Open `tests/*.html` in the browser: every test page must show PASS (also `tests/draw-reasons.html?team=jv`).
+- Any change to shared code (`js/`, `css/`, index.html): varsity screenshots must stay pixel-identical (0 diffs).
 - Refactors that must not change the look: compare screenshots pixel by pixel. `screenshots/` is git-ignored
   (local only): `baseline/` (pre-multiteam, 412×915, he + en) and `tools/` (Playwright: `cap.js` capture with a
   seeded Math.random + paused clock, `cmp.js` exact compare, `serve.js` static server).

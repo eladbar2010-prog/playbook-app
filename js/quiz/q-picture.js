@@ -84,7 +84,9 @@
   }
 
   function create(play, pos) {
-    const wrong = variants(play, pos);
+    // A team builder may make the wrong pictures itself (plays that are not written as calls).
+    const B = E.builder();
+    const wrong = B && B.variants ? B.variants(play, pos) : variants(play, pos);
     if (!wrong) return null;
     return {
       options: U.shuffle([{ play, ok: true }].concat(wrong.map(v => ({ play: v, ok: false })))),

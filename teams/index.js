@@ -5,7 +5,7 @@
 (function (PB) {
   'use strict';
   PB.teams = {
-    ids: ['varsity'],
+    ids: ['varsity', 'jv'],
     default: 'varsity'
   };
 })(window.PB = window.PB || {});

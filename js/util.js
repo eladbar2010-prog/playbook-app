@@ -16,6 +16,8 @@
 
     persColor: name => (PB.data.personnel[name] ? PB.data.personnel[name].color : '#888'),
     asgText: a => (a ? t(a.key, a.params) : t('asg.none')),
+    // Shown name of a position: the team's 'posname.<id>' text if it has one (two C's: "C (left)"), else the id.
+    posName: id => (PB.i18n.has('posname.' + id, PB.i18n.lang) ? t('posname.' + id) : id),
 
     // Text of a player's whole job: pre-snap motion (if any) + main assignment.
     jobText(play, id) {
@@ -27,7 +29,7 @@
     headMarkup(play, opts) {
       const call = opts && opts.plain ? U.esc(play.call) : PB.glossary.linkCall(play.call);
       return `<span class="call-num">${play.extra ? '' : play.id}</span>` +
-        `<span class="dot" style="background:${U.persColor(play.personnel)}"></span>` +
+        (play.personnel ? `<span class="dot" style="background:${U.persColor(play.personnel)}"></span>` : '') +
         `<bdi class="call-text">${call}</bdi>`;
     }
   };

@@ -1,0 +1,18 @@
+{
+  "id": "playbook-jv",
+  "name": "Flag Playbook (JV)",
+  "short_name": "Flag Playbook",
+  "description": "Learn the JV flag playbook: plays, routes, defenses and quizzes.",
+  "start_url": "../../?team=jv",
+  "scope": "../../",
+  "display": "standalone",
+  "orientation": "any",
+  "lang": "he",
+  "dir": "rtl",
+  "background_color": "#2a1b6e",
+  "theme_color": "#2a1b6e",
+  "icons": [
+    { "src": "../../assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "../../assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

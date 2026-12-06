@@ -9,14 +9,14 @@
   'use strict';
   const D = PB.data;
   const TEAM = PB.team;
-  const CALL = TEAM.call;          // call words: sides (RT/LT ...), the "near" word, default side
+  const CALL = TEAM.call || { sides: {} }; // call words: sides (RT/LT ...), the "near" word, default side
 
   const ORDER = TEAM.order;        // drawing order of the players
   const MAX_X = TEAM.engine.maxX;  // keep paths inside the sidelines
   const MIN_Y = TEAM.engine.minY, MAX_Y = TEAM.engine.maxY; // and inside the drawn field
   const MOTION_SPEED = TEAM.engine.motionSpeed; // yards per second for normal motion
   // Players who can go in motion: everyone but the quarterback and the linemen.
-  const MOVERS = TEAM.positions.filter(id => id !== TEAM.qb && TEAM.linemen.indexOf(id) < 0);
+  const MOVERS = TEAM.positions.filter(id => id !== TEAM.qb && (TEAM.linemen || []).indexOf(id) < 0);
 
   // ---- Small helpers --------------------------------------------------------
   const sgn = v => (v > 0 ? 1 : v < 0 ? -1 : 0);
@@ -242,7 +242,15 @@
 
   // ---- Build -------------------------------------------------------------------------
   /* entry = { id, personnel, call, extra? } from data/calls.js */
-  function buildPlay(entry) {
+  /* Team builders: a team whose plays are not written as calls (config.builder = name) registers
+   * PB.engine.builders[name] = { build(entry, opts, kit), variants?(play, pos), routeChoices?(play, pos) }
+   * in its rules files. opts = { defense } (the defense picked in the app / quiz). */
+  const builders = {};
+  const builder = () => (TEAM.builder ? builders[TEAM.builder] : null);
+
+  function buildPlay(entry, opts) {
+    const custom = builder();
+    if (custom) return custom.build(entry, opts || {}, K);
     const parsed = parseCall(entry.call);
     const form = D.formations[parsed.formation];
     if (!form) throw new Error('unknown formation in "' + entry.call + '"');
@@ -272,6 +280,6 @@
     return play;
   }
 
-  PB.engine = { parseCall, composeCall, buildPlay, sideSign, mirrorSide, timePath, rules, kit: K,
+  PB.engine = { parseCall, composeCall, buildPlay, sideSign, mirrorSide, timePath, rules, kit: K, builders, builder,
     nearPlayer: () => D.base.fSpot.id }; // the back the "near" word moves
 })(window.PB = window.PB || {});

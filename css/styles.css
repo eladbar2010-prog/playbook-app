@@ -397,3 +397,33 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   font-weight: 800; font-size: .95rem; box-shadow: 0 6px 20px var(--shadow-soft); }
 .update-banner[hidden] { display: none; }
 .install-btn[hidden] { display: none; }
+
+/* ---- Optional features: only teams that use them get these classes (zones, defense picker,
+ *      route / cover questions, gamify). Their colors are the team's theme variables. ---- */
+.def-pick { padding: 6px 12px 0; }
+.def-pick .chip { min-width: 64px; justify-content: center; }
+.fun-bar { margin: 0 12px 10px; padding: 10px 14px; border-radius: var(--radius); background: var(--surface);
+  border: 1px solid var(--border); font-weight: 800; text-align: center; }
+.field .zone { fill: var(--zone); stroke: var(--zone-stroke); stroke-width: .12; }
+.field .zone.hl { fill: var(--zone-hl); stroke: var(--accent); stroke-width: .2; }
+.field .dpath { display: none; stroke: var(--def-path); stroke-width: .24; stroke-dasharray: .5 .4; stroke-linecap: round; }
+.field .dpath.hl { display: inline; }
+.field .df.hl .body { fill: var(--accent); stroke: var(--player-stroke); }
+.focus-def .df.hl .lbl { fill: var(--player-label); fill-opacity: 1; }
+.call-card .stars { flex: none; font-size: 1.1rem; letter-spacing: 1px; color: var(--star); direction: ltr; }
+.call-card .stars .off { color: var(--star-off); }
+.route-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.route-answer { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center; padding: 6px; }
+.route-answer .mini { flex: none; width: 72px; height: 48px; }
+.mini .stroke { stroke-width: .55; }
+.mini .head { transform-box: fill-box; }
+.route-answer .route-name { font-weight: 800; }
+.mini .mini-opt .stroke { stroke-dasharray: 1 .7; }
+.mini .mini-start { fill: var(--muted); }
+.cover-actions { margin-top: 8px; display: flex; }
+.cover-actions[hidden] { display: none; }
+.qz-foot .feedback .earned { font-weight: 800; color: var(--star); }
+.confetti { position: fixed; inset: 0; z-index: 60; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -16px; width: 10px; height: 14px; border-radius: 3px;
+  animation: pb-fall 1.4s ease-in forwards; }
+@keyframes pb-fall { to { top: 105%; margin-left: 30px; opacity: .85; } }

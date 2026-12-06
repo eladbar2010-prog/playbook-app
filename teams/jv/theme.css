@@ -1,0 +1,29 @@
+/* JV look (ages 10–14): large type, big rounded buttons. Loaded after css/styles.css for ?team=jv only.
+ * Colors are the theme variables in team.js. */
+html, body { font-size: 18px; }
+.app-title { font-size: 1.3rem; }
+.btn { min-height: 54px; border-radius: 22px; padding: 0 20px; font-size: 1.05rem; }
+.btn.tool { min-height: 38px; border-radius: 16px; font-size: .9rem; }
+.chip { border-radius: 999px; min-height: 44px; font-size: 1rem; font-weight: 700; }
+.call-card { border-radius: 20px; min-height: 64px; }
+.call-card .call-text { font-size: 1.15rem; font-weight: 800; }
+.card { border-radius: 20px; font-size: 1.05rem; }
+.answer { border-radius: 18px; min-height: 58px; font-size: 1.05rem; font-weight: 700; }
+.field { border-radius: 18px; }
+.home-actions .btn { min-height: 60px; font-size: 1.15rem; }
+.badge { min-width: 34px; height: 34px; }
+.qz-prompt { font-size: 1.15rem; }
+/* Defenders can be tapped ("my position" on defense); their letters let the tap through. */
+.field .defense .df { pointer-events: auto; cursor: pointer; }
+/* Header: room for the title next to the position picker. */
+.topbar .btn { min-height: 42px; padding: 0 12px; font-size: .88rem; border-radius: 16px; }
+.app-title { font-size: 1.1rem; }
+.pos-select select { min-width: 0; }
+/* Quiz footer: the feedback gets its own row above the buttons. */
+.qz-foot { flex-wrap: wrap; }
+.qz-foot .feedback { flex-basis: 100%; font-size: 1rem; }
+.qz-foot .feedback b { font-size: 1.15rem; }
+.qz-foot .btn { flex: 1; }
+.pos-select select { max-width: 112px; padding-inline: 4px; font-size: .82rem; }
+.lang-btn { padding: 0 10px; }
+.app-title { overflow: visible; }

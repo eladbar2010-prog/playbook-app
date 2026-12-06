@@ -39,7 +39,7 @@
   /* Linemen: the answers are block TYPES. Wrong answers use other block types, with defenders
    * and teammates from this play so they read like real jobs. */
   // The team's line-job texts (config quiz.lineJobs): keys, key families, holes used in wrong answers.
-  const LJ = PB.team.quiz.lineJobs;
+  const LJ = PB.team.quiz.lineJobs || { keys: [], family: {}, holes: [] }; // a team without linemen has none
   const OL_KEYS = LJ.keys;
   const family = k => LJ.family[k] || k;
   function lineJobs(play, pos) {

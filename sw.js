@@ -7,7 +7,7 @@
  * query (?team=jv) get the same cached index.html.
  */
 'use strict';
-const CACHE_VERSION = 'v6';
+const CACHE_VERSION = 'v7';
 const CACHE = 'playbook-' + CACHE_VERSION;
 const FILES = [
   './',
@@ -15,9 +15,9 @@ const FILES = [
   'manifest.json',
   'icon.svg',
   'icons/icon-192.png',
-  'icons/icon-512.png',
-  'icons/icon-maskable-512.png',
-  'icons/apple-touch-icon.png',
+  'assets/icon-180.png',
+  'assets/icon-192.png',
+  'assets/icon-512.png',
   'css/styles.css',
   // Shared engine
   'js/team.js',
@@ -32,6 +32,8 @@ const FILES = [
   'js/quiz/q-spot.js',
   'js/quiz/q-draw.js',
   'js/quiz/q-who.js',
+  'js/quiz/q-route.js',
+  'js/quiz/q-cover.js',
   'js/app.js',
   'js/pwa.js',
   // Teams
@@ -47,7 +49,17 @@ const FILES = [
   'teams/varsity/data/ol-rules.js',
   'teams/varsity/rules/run.js',
   'teams/varsity/rules/pass.js',
-  'teams/varsity/rules/line.js'
+  'teams/varsity/rules/line.js',
+  'teams/jv/team.js',
+  'teams/jv/theme.css',
+  'teams/jv/manifest.json',
+  'teams/jv/data/strings.js',
+  'teams/jv/data/formations.js',
+  'teams/jv/data/routes.js',
+  'teams/jv/data/defense.js',
+  'teams/jv/data/calls.js',
+  'teams/jv/data/glossary.js',
+  'teams/jv/rules/build.js'
 ];
 
 // Install: download every file fresh (skip the HTTP cache) into this version's cache.

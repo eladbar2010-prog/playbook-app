@@ -17,8 +17,10 @@
   const BOX = FIELD.box;            // the box view around the line
   const PORTRAIT = FIELD.portrait;  // portrait crop (never cuts a player/path)
   const SIDELINE = FIELD.sideline;
-  const HASH = FIELD.hash;
-  const LINEMEN = TEAM.linemen;
+  const HASH = FIELD.hash;          // 0 / none = no hash marks
+  const NUM_INSET = FIELD.numberInset || 2.2; // depth numbers, yards in from the sideline
+  const OPTION_DASH = '0.7 0.45';   // option routes: both branches dashed
+  const LINEMEN = TEAM.linemen || [];
   const CENTER = TEAM.center;       // drawn as a square; the snap starts from him
   const R0 = 1.05;                                                 // base player radius (yards)
   const R_MIN = 0.8;      // smallest player radius (yards) when neighbours are close
@@ -35,7 +37,7 @@
   const HOLD_MS = 700;    // freeze on the final picture...
   const RETURN_MS = 450;  // ...then slide back to the pre-snap alignment
   const ZOOM_MS = 380;
-  const BALL_SPOT = { x: 0, y: -0.35 };
+  const BALL_SPOT = FIELD.ballSpot || { x: 0, y: -0.35 }; // where the ball sits before the snap
 
   const r2 = n => Math.round(n * 100) / 100;
   const SX = x => r2(x);
@@ -66,11 +68,11 @@
     for (let y = AREA.minY; y <= AREA.maxY; y += 5) { // yard lines + depth numbers
       if (y === 0) continue;
       s += `<line x1="${-SIDELINE}" x2="${SIDELINE}" y1="${SY(y)}" y2="${SY(y)}" stroke="${C('field-line')}" stroke-opacity=".8" stroke-width=".14"/>`;
-      [-SIDELINE + 2.2, SIDELINE - 2.2].forEach(x => {
+      [-SIDELINE + NUM_INSET, SIDELINE - NUM_INSET].forEach(x => {
         s += `<text x="${x}" y="${SY(y)}" dy="-.35" text-anchor="middle" font-size="1.25" fill="${C('field-line')}" fill-opacity=".55" font-weight="700">${Math.abs(y)}</text>`;
       });
     }
-    for (let y = AREA.minY; y <= AREA.maxY; y++) { // hash marks
+    for (let y = AREA.minY; HASH && y <= AREA.maxY; y++) { // hash marks
       if (y % 5 === 0) continue;
       [-HASH, HASH].forEach(x => {
         s += `<line x1="${x - 0.35}" x2="${x + 0.35}" y1="${SY(y)}" y2="${SY(y)}" stroke="${C('field-line')}" stroke-opacity=".6" stroke-width=".12"/>`;
@@ -88,6 +90,11 @@
    * holdAt = index of a point where a short block bar is drawn (block-and-release).
    * ghost = faint circle at the end. */
   function pathMarkup(id, path, ghost) {
+    // Option route: solid stem, then every branch dashed (path.pts = stem + the first branch, for the animation).
+    if (path.branches) {
+      return pathMarkup(id, { kind: path.kind, end: 'none', pts: path.pts.slice(0, path.stemEnd + 1) }, false) +
+        path.branches.map(b => pathMarkup(id, { kind: path.kind, end: 'arrow', pts: b, dash: OPTION_DASH }, ghost)).join('');
+    }
     const col = C('path-' + path.kind) || C('path-route');
     const pts = path.pts.map(p => ({ x: SX(p.x), y: SY(p.y) }));
     if (pts.length < 2) return '';
@@ -114,7 +121,8 @@
       end += `<line class="stroke" x1="${r2(h.x + mx)}" y1="${r2(h.y + my)}" x2="${r2(h.x - mx)}" y2="${r2(h.y - my)}" stroke="${col}" stroke-width=".3" stroke-linecap="round"/>`;
     }
     if (ghost) end += `<circle class="ghost" cx="${r2(b.x)}" cy="${r2(b.y)}" r=".95" fill="none" stroke="${col}" stroke-opacity=".45" stroke-width=".12" stroke-dasharray=".3 .25"/>`;
-    const dash = DASH[path.kind] ? ` stroke-dasharray="${DASH[path.kind]}"` : '';
+    const dashes = path.dash || DASH[path.kind];
+    const dash = dashes ? ` stroke-dasharray="${dashes}"` : '';
     const coords = line.map(p => `${r2(p.x)},${r2(p.y)}`).join(' ');
     return `<g class="path ${path.kind}" data-for="${id}">` +
       `<polyline class="stroke" points="${coords}" fill="none" stroke="${col}" stroke-width=".26" stroke-linecap="round" stroke-linejoin="round"${dash}/>` +
@@ -138,9 +146,24 @@
       `<circle class="body" r="${R0}"/></g>`;
   }
   // Defender letters: above every path, player, ring and quiz marker, so a defender is never hidden.
+  // d.label: the letter shown, when two defenders share one (two C's); else the id.
   function defLabelMarkup(d) {
+    const lbl = d.label || d.id;
     return `<g class="df dlt ${d.kind}" data-dlt="${d.id}" transform="translate(${SX(d.x)} ${SY(d.y)})">` +
-      `<text class="lbl" dy=".37em" text-anchor="middle" font-size="${d.id.length > 1 ? 0.78 : 1.15}">${d.id}</text></g>`;
+      `<text class="lbl" dy=".37em" text-anchor="middle" font-size="${lbl.length > 1 ? 0.78 : 1.15}">${lbl}</text></g>`;
+  }
+
+  // Zone defense: a soft shaded oval per zone (play.zones), under the defenders.
+  function zonesMarkup(play) {
+    return (play.zones || []).map(z =>
+      `<ellipse class="zone" data-zone="${z.id}" cx="${SX(z.x)}" cy="${SY(z.y)}" rx="${r2(z.rx)}" ry="${r2(z.ry)}"/>`).join('');
+  }
+  // Defenders' movement (play.defPaths): thin dashed line, shown for the focused defender.
+  function defPathsMarkup(play) {
+    return Object.keys(play.defPaths || {}).map(id => {
+      const pts = play.defPaths[id].pts.map(p => `${SX(p.x)},${SY(p.y)}`).join(' ');
+      return `<polyline class="dpath" data-dfor="${id}" points="${pts}" fill="none"/>`;
+    }).join('');
   }
 
   // Defenders left alone on purpose: small × and a note (shown in the box view).
@@ -198,7 +221,9 @@
         }
         if (!this.onTap) return;
         const g = e.target.closest ? e.target.closest('[data-pid]') : null;
-        this.onTap(g ? g.getAttribute('data-pid') : null);
+        // Teams that pick defenders as "my position" (config field.tapDefense) can tap them too.
+        const dg = !g && FIELD.tapDefense && e.target.closest ? e.target.closest('[data-did]') : null;
+        this.onTap(g ? g.getAttribute('data-pid') : dg ? dg.getAttribute('data-did') : null);
       });
       // Turning the phone: new crop + player sizes. A removed field unhooks itself.
       this.onResize = () => {
@@ -215,7 +240,7 @@
      *         strictMin: minPx for everyone, close players are nudged apart (spot quiz), frame: fixed yard range,
      *         targets: ring the focused player's block target (true), fill: use the whole field box } */
     render(play, opts) {
-      opts = Object.assign({ showPaths: true, ghosts: true, view: 'full', defense: 'auto', minPx: 28, targets: true }, opts);
+      opts = Object.assign({ showPaths: true, ghosts: true, view: 'full', defense: 'auto', minPx: FIELD.minPx || 28, targets: true }, opts);
       this.stop();
       this.data = play;
       this.opts = opts;
@@ -223,7 +248,7 @@
       const ids = play.order.filter(id => id !== hide);
       let s = `<svg class="field-svg" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">`;
       s += fieldMarkup();
-      s += '<g class="defense">' + (play.defOrder || []).map(id => defenderMarkup(play.defense[id])).join('') +
+      s += '<g class="defense">' + zonesMarkup(play) + defPathsMarkup(play) + (play.defOrder || []).map(id => defenderMarkup(play.defense[id])).join('') +
         unblockedMarkup(play) + '</g>';
       s += '<g class="targets"></g>';
       if (opts.showPaths) {
@@ -249,6 +274,7 @@
       this.defLbls = {};
       this.el.querySelectorAll('[data-dlt]').forEach(n => { this.defLbls[n.getAttribute('data-dlt')] = n; });
       this.unblNodes = Array.from(this.el.querySelectorAll('[data-uid]'));
+      this.zoneNodes = Array.from(this.el.querySelectorAll('[data-zone], [data-dfor]'));
       this.pathNodes = Array.from(this.el.querySelectorAll('.path'));
       this.ballNode = this.el.querySelector('.ball');
       this.ids = ids;
@@ -291,7 +317,9 @@
     setView(name, animate) {
       if (!this.svg) return;
       this.viewName = name === 'box' ? 'box' : 'full';
-      const mode = this.opts.defense === 'off' ? 'off' : this.opts.defense === 'full' || this.viewName === 'box' ? 'full' : 'faint';
+      // config field.defenseFull: the team always shows the defense as circles (not faint letters).
+      const full = this.opts.defense === 'full' || this.viewName === 'box' || (this.opts.defense === 'auto' && FIELD.defenseFull);
+      const mode = this.opts.defense === 'off' ? 'off' : full ? 'full' : 'faint';
       this.svg.setAttribute('class', `field-svg view-${this.viewName} def-${mode}`);
       this.el.classList.toggle('fill', !!this.opts.fill);
       const to = this.target();
@@ -351,7 +379,7 @@
       this.layout(rad, defHit, gap);
       Object.keys(this.nodes).forEach(id => size(this.nodes[id], id, rad[id]));
       Object.keys(this.defNodes).forEach(id => size(this.defNodes[id], id, defR));
-      Object.keys(this.defLbls).forEach(id => size(this.defLbls[id], id, defR));
+      Object.keys(this.defLbls).forEach(id => size(this.defLbls[id], this.data.defense[id].label || id, defR));
       const tr = p => `translate(${SX(p.x)} ${SY(p.y)})`;
       Object.keys(this.defNodes).forEach(id => this.defNodes[id].setAttribute('transform', tr(this.dpos[id])));
       Object.keys(this.defLbls).forEach(id => this.defLbls[id].setAttribute('transform', tr(this.dpos[id])));
@@ -435,6 +463,14 @@
     setFocus(id) {
       if (!this.data) return;
       const on = !!(id && this.data.players[id]);
+      // A defender as "my position": highlight him, his zone and his movement.
+      const def = !on && !!(id && this.data.defense && this.data.defense[id]);
+      if (def || this.focusDef) {
+        [this.defNodes, this.defLbls].forEach(m => Object.keys(m).forEach(did => m[did].classList.toggle('hl', def && did === id)));
+        this.zoneNodes.forEach(n => n.classList.toggle('hl', def && (n.getAttribute('data-zone') || n.getAttribute('data-dfor')) === id));
+        this.svg.classList.toggle('focus-def', def);
+        this.focusDef = def ? id : null;
+      }
       Object.keys(this.nodes).forEach(pid => {
         this.nodes[pid].classList.toggle('hl', on && pid === id);
         this.nodes[pid].classList.toggle('dim', on && pid !== id);
@@ -522,9 +558,21 @@
         if (k) { p.x += o.x * k; p.y += o.y * k; }
         this.nodes[id].setAttribute('transform', `translate(${SX(p.x)} ${SY(p.y)})`);
       });
+      if (this.data.defPaths) this.placeDefense(phase, u);
       const b = this.ballAt(phase, u);
       this.ballNode.setAttribute('cx', SX(b.x));
       this.ballNode.setAttribute('cy', SY(b.y));
+    }
+
+    // Defenders who move (play.defPaths): from their drawn spot along their path after the snap.
+    placeDefense(phase, u) {
+      Object.keys(this.data.defPaths).forEach(id => {
+        const pre = this.defPos(id), pts = this.data.defPaths[id].pts;
+        const p = phase === 'play' ? along(pts, u) : phase === 'return' ? lerp(along(pts, 1), pre, u) : pre;
+        const tr = `translate(${SX(p.x)} ${SY(p.y)})`;
+        if (this.defNodes[id]) this.defNodes[id].setAttribute('transform', tr);
+        if (this.defLbls[id]) this.defLbls[id].setAttribute('transform', tr);
+      });
     }
 
     // Motion (if any) -> snap pause -> ~3 s of play -> short hold -> back to the pre-snap picture.

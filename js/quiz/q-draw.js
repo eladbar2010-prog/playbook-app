@@ -4,6 +4,7 @@
  * Blocks:  the drawing must get within 4 yards of the block point.
  * Motion:  the drawing must reach the motion's end side first, then the route is graded from there.
  * Linemen: block direction only (inside / outside / up / pull), drawn in the box view.
+ * Option routes (path.branches): every branch is a right answer.
  */
 (function (PB) {
   'use strict';
@@ -94,8 +95,23 @@
     return angDiff(cv, dv) <= LINE_TOL ? { result: 'correct' } : fail('why.lineDir', words);
   }
 
-  /* Grade a drawing against the play. Returns { result: 'correct' | 'wrong', why } */
+  /* Grade a drawing against the play. Returns { result: 'correct' | 'wrong', why }
+   * An option route: right if it matches one of its branches (else the first branch's reason). */
   function grade(drawn, play, pos) {
+    const path = play.paths[pos];
+    if (path && path.branches) {
+      const stem = path.pts.slice(0, path.stemEnd);
+      let first = null;
+      for (const b of path.branches) {
+        const g = gradeOne(drawn, Object.assign({}, play, { paths: Object.assign({}, play.paths, { [pos]: Object.assign({}, path, { pts: stem.concat(b), branches: null }) }) }), pos);
+        if (g.result === 'correct') return g;
+        first = first || g;
+      }
+      return first;
+    }
+    return gradeOne(drawn, play, pos);
+  }
+  function gradeOne(drawn, play, pos) {
     if (PB.quiz.isLine(pos)) return gradeLine(drawn, play, pos);
     const pl = play.players[pos];
     const path = play.paths[pos];
@@ -176,7 +192,10 @@
     const redraw = () => {
       field.clearOverlay();
       if (q.result) {
-        field.addOverlay(PB.Field.pathMarkup(correct, 'route', path && path.end === 'bar' ? 'bar' : 'arrow', 'ov-correct'));
+        if (path && path.branches) { // option: every branch is right
+          const stem = path.pts.slice(0, path.stemEnd);
+          path.branches.forEach(b => field.addOverlay(PB.Field.pathMarkup(stem.concat(b), 'route', 'arrow', 'ov-correct')));
+        } else field.addOverlay(PB.Field.pathMarkup(correct, 'route', path && path.end === 'bar' ? 'bar' : 'arrow', 'ov-correct'));
       }
       if (q.drawn && q.drawn.length > 1) field.addOverlay(PB.Field.pathMarkup(q.drawn, 'route', 'arrow', 'ov-mine'));
       field.drawTargets(q.result ? q.pos : null); // reveal: ring the defender he blocks

@@ -39,6 +39,8 @@
       set(k, v) { try { localStorage.setItem(prefix + k, v); } catch (e) { /* storage blocked */ } }
     };
     applyTheme(cfg.theme || {});
+    // The team's own stylesheets (config.css), after css/styles.css: a completely different look.
+    (cfg.css || []).forEach(f => document.write('<link rel="stylesheet" href="' + dir + f + '">'));
     // A team with its own install (home-screen app) names its manifest; else the root manifest.json.
     if (cfg.manifest) {
       const link = document.querySelector('link[rel="manifest"]');
