@@ -8,6 +8,7 @@
 
   PB.data.strings = {
     en: {
+      'team.name': 'Varsity',
       'pers.White': 'White',
       'pers.Gold': 'Gold',
       'pers.Green': 'Green',
@@ -92,6 +93,7 @@
       'motion.SUB': 'run across deep, behind the QB and the T'
     },
     he: {
+      'team.name': 'בוגרים (Varsity)',
       'pers.White': 'לבן',
       'pers.Gold': 'זהב',
       'pers.Green': 'ירוק',

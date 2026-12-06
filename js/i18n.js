@@ -13,6 +13,31 @@
     en: {
       'app.title': 'Playbook Trainer',
       'nav.back': '‹ Back',
+      // Profile: entry (name → team code), profile page, home greeting
+      'entry.name.q': "What's your name?",
+      'entry.name.ph': 'First name',
+      'entry.name.hint': 'First name only.',
+      'entry.next': 'Next',
+      'entry.code.q': 'Hi {name}! What is your team code?',
+      'entry.code.ph': 'Team code',
+      'entry.code.hint': 'Your coach gives you the code.',
+      'entry.code.for': 'Joining: {team}',
+      'entry.go': "Let's go!",
+      'entry.err.name': 'Type your first name (2–20 letters).',
+      'entry.err.code': "Hmm, that code didn't work. Check it with your coach and try again 🙂",
+      'entry.err.sameTeam': "You're already on this team 🙂",
+      'profile.aria': 'My profile ({name})',
+      'profile.title': 'My profile',
+      'profile.name': 'Name',
+      'profile.save': 'Save',
+      'profile.saved': 'Saved ✓',
+      'profile.team': 'Team',
+      'profile.switch': 'Switch team',
+      'profile.switch.q': "Type the other team's code",
+      'profile.switch.go': 'Switch',
+      'profile.logout': 'Log out',
+      'profile.logout.note': 'Your quiz progress stays saved on this phone.',
+      'home.greet': 'Hi {name} 👋',
       'lang.toggle': 'עברית',
       'lang.aria': 'Switch language',
       'pos.label': 'My position',
@@ -156,6 +181,30 @@
     he: {
       'app.title': 'מאמן פלייבוק',
       'nav.back': '‹ חזרה',
+      'entry.name.q': 'איך קוראים לך?',
+      'entry.name.ph': 'שם פרטי',
+      'entry.name.hint': 'רק שם פרטי.',
+      'entry.next': 'המשך',
+      'entry.code.q': 'היי {name}! מה קוד הקבוצה שלך?',
+      'entry.code.ph': 'קוד קבוצה',
+      'entry.code.hint': 'את הקוד מקבלים מהמאמן.',
+      'entry.code.for': 'מצטרף ל: {team}',
+      'entry.go': 'יאללה!',
+      'entry.err.name': 'כתוב את השם הפרטי שלך (2–20 אותיות).',
+      'entry.err.code': 'הקוד הזה לא עבד. בדוק אותו עם המאמן ונסה שוב 🙂',
+      'entry.err.sameTeam': 'אתה כבר בקבוצה הזו 🙂',
+      'profile.aria': 'הפרופיל שלי ({name})',
+      'profile.title': 'הפרופיל שלי',
+      'profile.name': 'שם',
+      'profile.save': 'שמור',
+      'profile.saved': 'נשמר ✓',
+      'profile.team': 'קבוצה',
+      'profile.switch': 'החלף קבוצה',
+      'profile.switch.q': 'הקלד את הקוד של הקבוצה האחרת',
+      'profile.switch.go': 'החלף',
+      'profile.logout': 'התנתק',
+      'profile.logout.note': 'ההתקדמות שלך בחידונים נשמרת בטלפון הזה.',
+      'home.greet': 'היי {name} 👋',
       'lang.toggle': 'English',
       'lang.aria': 'החלפת שפה',
       'pos.label': 'העמדה שלי',
@@ -305,7 +354,9 @@
   const listeners = [];
   let lang = LANGS[0]; // the team's default language
   const saved = store.get(KEY, null);
+  const prof = PB.profile && PB.profile.getProfile();
   if (LANGS.includes(saved)) lang = saved;
+  else if (prof && LANGS.includes(prof.lang)) lang = prof.lang; // first visit: the language picked on the entry screen
 
   function t(key, params) {
     let s = STRINGS[lang][key];
@@ -334,10 +385,11 @@
     r.querySelectorAll('[data-i18n-ph]').forEach(n => { n.setAttribute('placeholder', t(n.getAttribute('data-i18n-ph'))); });
   }
 
-  function setLang(l) {
+  // save = false: only for now (the entry screen, before the player's team is known).
+  function setLang(l, save) {
     if (!LANGS.includes(l) || l === lang) return;
     lang = l;
-    store.set(KEY, l);
+    if (save !== false) store.set(KEY, l);
     apply();
     listeners.forEach(fn => fn(l));
   }

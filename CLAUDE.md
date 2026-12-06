@@ -5,15 +5,17 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 ## Tech
 - Classic `<script>` tags only, one global namespace `window.PB`. No ES modules, no build step, no npm.
 - Must work when index.html is opened from `file://` (no fetch of local files, no modules).
-- Script order matters (see index.html): teams/index.js → js/team.js (→ teams/<id>/team.js → the team's `files.data`)
-  → i18n → engine → the team's `files.rules` (`PB.teams.load('rules')`) → field → util → glossary → quiz/* → app → pwa.
+- Script order matters (see index.html): teams/index.js → js/profile.js → js/team.js (→ teams/<id>/team.js → the team's
+  `files.data`) → i18n → engine → the team's `files.rules` (`PB.teams.load('rules')`) → field → util → glossary → quiz/*
+  → profile-ui → app → pwa.
 - Keep files small and split by feature. New concept family → new file in `teams/<id>/rules/`; new quiz type → `js/quiz/q-*.js`.
 
 ## Teams
 - **Anything team-specific lives in `teams/<id>/`. The engine never knows which team is running.**
   No team id, player letter, call word, color or field size in `js/`, `css/` or index.html: read it from the config.
-- Pick the team with `?team=<id>`; no parameter = the default team (`teams/index.js`: `ids` + `default` = varsity).
-  Unknown ids fall back to the default. The existing link and home-screen installs open varsity, as before.
+- The player's profile picks the team (see Profile). `?team=<id>` in a link only preselects a team on the code screen
+  (its look + "Joining: …"); it never opens a team by itself. No profile → the default team (`teams/index.js`: `ids` +
+  `default` = varsity) loads under the entry screen. Test pages in `tests/` (no profile.js) still use `?team=<id>`.
 - `teams/<id>/team.js` — the config: `PB.teams.define({...})`: id, name, format, languages (first = default),
   storagePrefix, players (qb, center, linemen, order, positions, personnelOrder), call words (sides, near),
   glossary.numberTerm, field geometry, engine limits, quiz (positions, types, length, mix, lineJobs),
@@ -30,10 +32,23 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
   (localStorage with the team's prefix) and loads the team's files with document.write (works from file://).
 - Theming: `css/styles.css` has no colors, only `var(--…)`; field / path colors in `field.js` are read from the same
   variables. A new team sets every variable in `theme.vars` (copy varsity's list) and may look completely different.
-- localStorage: always through `PB.store` with plain keys (`lang`, `myPos`, `showDef`, `iosHintOff`, `defense`,
+- localStorage: the profile only through `PB.profile`; everything else through `PB.store` with plain keys (`lang`, `myPos`, `showDef`, `iosHintOff`, `defense`,
   `points`, `stars`, `bestStreak`). Varsity's prefix is `pb.`, JV's is `jv.` — never change them, or players lose their
   settings; one team never reads or writes another team's keys.
-- New team: folder `teams/<id>/` (team.js, data/, rules/), its id in `teams/index.js`, every file in `FILES` in sw.js.
+- New team: folder `teams/<id>/` (team.js, data/, rules/), its id + join code in `teams/index.js`, a `team.name` text
+  (en + he) in its strings, every file in `FILES` in sw.js.
+
+## Profile
+- `js/profile.js` is the ONLY code that reads or writes the profile `{ name, team }` (localStorage `hcf.profile`, shared
+  by all teams). API: `getProfile`, `setProfile`, `clearProfile`, `onChange`, plus `teamForCode`, `validName`,
+  `bootTeam`. It will move to Firebase (anonymous auth + coach roster) behind the same API: never read the key directly.
+- First name only (2–20 letters). No email, no phone: many players are minors.
+- Join codes in `teams/index.js` (`codes`; case, spaces and dashes don't matter). The club's neutral look for the entry
+  screen (before a team is known) is `teams/index.js` `club` (logo + CSS variables).
+- `js/profile-ui.js`: entry (name → code), `#/profile` (rename, switch team by code, log out), header button (initial),
+  home greeting. Joining / switching to another team or logging out reloads the app (the team loads at startup).
+- Log out clears only the profile; each team's own keys (`pb.*`, `jv.*`: settings, quiz progress) stay.
+- Screenshot tools must seed a profile (`hcf.profile`), or every page shows the entry screen.
 
 ## Folders
 - `teams/varsity/` — the varsity team (11-man tackle): `team.js` config,

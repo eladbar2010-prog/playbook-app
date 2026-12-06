@@ -7,7 +7,7 @@
  * query (?team=jv) get the same cached index.html.
  */
 'use strict';
-const CACHE_VERSION = 'v7';
+const CACHE_VERSION = 'v8';
 const CACHE = 'playbook-' + CACHE_VERSION;
 const FILES = [
   './',
@@ -34,6 +34,8 @@ const FILES = [
   'js/quiz/q-who.js',
   'js/quiz/q-route.js',
   'js/quiz/q-cover.js',
+  'js/profile.js',
+  'js/profile-ui.js',
   'js/app.js',
   'js/pwa.js',
   // Teams

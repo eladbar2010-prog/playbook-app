@@ -26,4 +26,5 @@ html, body { font-size: 18px; }
 .qz-foot .btn { flex: 1; }
 .pos-select select { max-width: 112px; padding-inline: 4px; font-size: .82rem; }
 .lang-btn { padding: 0 10px; }
-.app-title { overflow: visible; }
+/* Inner screens (Back shown): the title steps aside; the space stays. */
+#btn-back:not([hidden]) + .app-title { visibility: hidden; }

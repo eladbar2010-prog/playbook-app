@@ -1,5 +1,5 @@
 /* Screens, navigation and state.
- * Routes: #/ (home), #/play/<id>, #/quiz, #/glossary
+ * Routes: #/ (home), #/play/<id>, #/quiz, #/glossary, #/profile (js/profile-ui.js)
  * The quiz lives in js/quiz/, the glossary in js/glossary.js.
  */
 (function (PB) {
@@ -11,7 +11,7 @@
   const TEAM = PB.team;
   const POSITIONS = TEAM.positions;             // "My position" list
   const PERSONNEL_ORDER = TEAM.personnelOrder;  // home filter chips
-  const SCREENS = ['home', 'play', 'quiz', 'glossary'];
+  const SCREENS = ['home', 'play', 'quiz', 'glossary', 'profile'];
   const store = PB.store;                       // localStorage with the team's key prefix (js/team.js)
 
   const state = {
@@ -87,6 +87,7 @@
       if (state.screen === 'play') { state.tapped = null; applyPlayFocus(); }
     });
     $('#btn-lang').addEventListener('click', () => PB.i18n.setLang(PB.i18n.lang === 'he' ? 'en' : 'he'));
+    $('#btn-profile').addEventListener('click', () => { if (state.screen !== 'profile') nav('#/profile'); });
     $('#btn-back').addEventListener('click', () => {
       if (state.navDepth > 0) { state.navDepth--; history.back(); } else location.replace('#/');
     });
@@ -149,6 +150,7 @@
     state.navDepth = 0;
     showScreen('home');
     renderFilters(); renderList(); renderFun();
+    PB.profileUI.renderGreet();
   }
 
   // ---- Play view ----------------------------------------------------------------
@@ -284,6 +286,7 @@
     if (state.screen === 'play') { const p = byId(state.playId); if (p) { renderPlayHead(p); if (!p.error) renderPlayField(p); else renderCard(p); } }
     if (state.screen === 'quiz') PB.quiz.render();
     if (state.screen === 'glossary') PB.glossary.renderList();
+    if (state.screen === 'profile') PB.profileUI.render();
   }
 
   // ---- Router ------------------------------------------------------------------
@@ -293,6 +296,7 @@
     if (m) showPlay(decodeURIComponent(m[1]));
     else if (h === '#/quiz') { showScreen('quiz'); PB.quiz.show(state.myPos); }
     else if (h === '#/glossary') showGlossary();
+    else if (h === '#/profile') { showScreen('profile'); PB.profileUI.show(); }
     else showHome();
   }
 
@@ -307,6 +311,7 @@
   PB.glossary.init();
   PB.quiz.init({ plays, nav });
   PB.i18n.onChange(onLangChange);
+  PB.profileUI.init(); // header button, greeting; no profile → entry screen
   window.addEventListener('hashchange', route);
   route();
 

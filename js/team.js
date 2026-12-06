@@ -1,5 +1,6 @@
 /* Team loader. Runs before everything else (right after teams/index.js).
- *   1. Picks the team: ?team=<id> in the address, else the default (unknown ids fall back to it).
+ *   1. Picks the team: the player's profile (js/profile.js); without a profile ?team=<id> (preselection for
+ *      the code screen) or the default. Pages without js/profile.js (tests/) use ?team=<id>.
  *   2. Loads teams/<id>/team.js, which calls PB.teams.define(config).
  *   3. define(): stores the config as PB.team, applies the theme (CSS variables + theme-color),
  *      and loads the team's data files (config.files.data) before the shared scripts run.
@@ -15,7 +16,7 @@
   const me = document.currentScript;
   const root = me && me.src ? me.src.replace(/js\/team\.js(?:[?#].*)?$/, '') : '';
   const m = /[?&]team=([\w-]+)/.exec(location.search);
-  let id = m ? m[1].toLowerCase() : T.default;
+  let id = PB.profile ? PB.profile.bootTeam() : m ? m[1].toLowerCase() : T.default;
   if (T.ids.indexOf(id) < 0) {
     console.warn('[team] unknown team "' + id + '", using ' + T.default);
     id = T.default;
