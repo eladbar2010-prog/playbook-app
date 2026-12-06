@@ -1,16 +1,22 @@
 /* Play engine core: call text -> full play (positions, motion, paths, assignments).
  * Pipeline: parse call -> place personnel in the formation (RT, mirrored for LT)
- *           -> apply motion -> concept rule (js/concepts/*.js) -> JET-fake + safety fill.
+ *           -> apply motion -> concept rule (the team's rules/*.js) -> fake motion + safety fill.
  * Concept rules register in PB.engine.rules and use the helpers in PB.engine.kit.
+ * Shared by every team: player ids, call words, field limits and speeds come from the team
+ * config (PB.team) and the team's data (PB.data); nothing here names a team's players.
  */
 (function (PB) {
   'use strict';
   const D = PB.data;
+  const TEAM = PB.team;
+  const CALL = TEAM.call;          // call words: sides (RT/LT ...), the "near" word, default side
 
-  const ORDER = ['LT', 'LG', 'C', 'RG', 'RT', 'QB', 'T', 'F', 'X', 'Y', 'Z', 'H'];
-  const MAX_X = 25.5;              // keep paths inside the sidelines (26.67)
-  const MIN_Y = -10, MAX_Y = 16;   // and inside the drawn field
-  const MOTION_SPEED = 11;         // yards per second for normal motion
+  const ORDER = TEAM.order;        // drawing order of the players
+  const MAX_X = TEAM.engine.maxX;  // keep paths inside the sidelines
+  const MIN_Y = TEAM.engine.minY, MAX_Y = TEAM.engine.maxY; // and inside the drawn field
+  const MOTION_SPEED = TEAM.engine.motionSpeed; // yards per second for normal motion
+  // Players who can go in motion: everyone but the quarterback and the linemen.
+  const MOVERS = TEAM.positions.filter(id => id !== TEAM.qb && TEAM.linemen.indexOf(id) < 0);
 
   // ---- Small helpers --------------------------------------------------------
   const sgn = v => (v > 0 ? 1 : v < 0 ? -1 : 0);
@@ -20,8 +26,9 @@
   const dist = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
   const pathLength = pts => pts.reduce((s, p, i) => (i ? s + dist(pts[i - 1], p) : 0), 0);
 
-  // RT = the formation as drawn, LT = mirror (x -> -x).
-  const sideSign = side => (side === 'LT' ? -1 : 1);
+  // The side word as drawn (+1, e.g. RT) or mirrored (-1, x -> -x), from the team's call words.
+  const sideSign = side => CALL.sides[side] || 1;
+  const mirrorSide = side => Object.keys(CALL.sides).find(k => CALL.sides[k] === -sideSign(side));
 
   /* Give every point a time t in [t0, t1]. Points that already have t keep it;
    * the others are spaced by distance so the player moves at an even speed. */
@@ -56,14 +63,14 @@
    * Motion may come before or after the number/concept. "48 X JET" -> concept JET (implied by 4x). */
   function parseCall(text) {
     const tokens = String(text).trim().toUpperCase().split(/\s+/);
-    const r = { text, formation: null, near: false, side: 'RT', motion: null, number: null, concept: null };
+    const r = { text, formation: null, near: false, side: CALL.defaultSide, motion: null, number: null, concept: null };
     const rest = [];
     for (let i = 0; i < tokens.length; i++) {
       const tk = tokens[i];
       if (!r.formation && D.formations[tk]) r.formation = tk;
-      else if (tk === 'NEAR') r.near = true;
-      else if (tk === 'RT' || tk === 'LT') r.side = tk;
-      else if (/^[XYZHFT]$/.test(tk) && D.motions[tokens[i + 1]]) { r.motion = { player: tk, type: tokens[i + 1] }; i++; }
+      else if (tk === CALL.near) r.near = true;
+      else if (CALL.sides[tk]) r.side = tk;
+      else if (MOVERS.indexOf(tk) >= 0 && D.motions[tokens[i + 1]]) { r.motion = { player: tk, type: tokens[i + 1] }; i++; }
       else if (/^\d{2,3}$/.test(tk)) r.number = tk;
       else rest.push(tk);
     }
@@ -74,7 +81,7 @@
 
   // Inverse of parseCall: parts -> call text.
   function composeCall(c) {
-    return [c.formation, c.near ? 'NEAR' : null, c.side,
+    return [c.formation, c.near ? CALL.near : null, c.side,
       c.motion ? c.motion.player + ' ' + c.motion.type : null, c.number, c.concept]
       .filter(Boolean).join(' ');
   }
@@ -84,17 +91,21 @@
     const c = play.parsed, m = sideSign(c.side), B = D.base, P = {};
     const variant = (form.variants && form.variants[play.personnel]) || {};
     const spots = Object.assign({}, form.players, variant.players || {});
-    const fSpot = { x: (c.near ? 1 : -1) * m * B.F.x, y: B.F.y }; // NEAR rule
+    const fSpot = { x: (c.near ? 1 : -1) * m * B.fSpot.x, y: B.fSpot.y }; // NEAR rule
 
     Object.keys(B.line).forEach(id => {
       P[id] = { id, group: 'line', x: B.line[id].x, y: B.line[id].y, attached: true };
     });
-    P.QB = { id: 'QB', group: 'back', x: B.QB.x, y: B.QB.y };
+    // Backs with a fixed spot: 'always' ones (the QB) are on every play, the others with their personnel.
+    const backs = B.backs;
+    Object.keys(backs).forEach(id => {
+      if (backs[id].always) P[id] = { id, group: 'back', x: backs[id].x, y: backs[id].y };
+    });
 
     pers.players.forEach(id => {
       const f = spots[id];
-      if (id === 'T') P.T = { id, group: 'back', x: B.T.x, y: B.T.y };
-      else if (id === 'F' || (f && f.fSpot)) P[id] = { id, group: 'back', fSpot: true, x: fSpot.x, y: fSpot.y };
+      if (backs[id] && !backs[id].always) P[id] = { id, group: 'back', x: backs[id].x, y: backs[id].y };
+      else if (id === B.fSpot.id || (f && f.fSpot)) P[id] = { id, group: 'back', fSpot: true, x: fSpot.x, y: fSpot.y };
       else if (!f) console.warn(`[engine] ${c.formation} has no spot for ${id}`);
       else P[id] = { id, group: 'rec', x: f.x * m, y: f.y, attached: !!f.attached, wing: !!f.wing };
     });
@@ -219,10 +230,11 @@
 
   const rules = {};
 
-  // A JET motion in a play where he doesn't get the ball is a fake: he keeps running across.
+  // A motion marked fakeWithoutBall (JET) in a play where he doesn't get the ball is a fake:
+  // he keeps running across.
   function jetFake(play) {
     const m = play.motion;
-    if (!m || m.type !== 'JET' || play.carrier === m.player) return;
+    if (!m || !D.motions[m.type].fakeWithoutBall || play.carrier === m.player) return;
     const p = play.players[m.player], across = -(sgn(p.x0) || 1);
     K.setPath(play, m.player, 'route', [pt(p.x, p.y), pt(across * 8, -3), pt(across * 13, 0)], 0, 0.5);
     K.assign(play, m.player, 'asg.jetFake', null, 'route');
@@ -255,10 +267,11 @@
     rules[conceptDef.rule](play, conceptDef, K);
     jetFake(play);
     K.unassigned(play).forEach(id => K.genericBlock(play, id, conceptDef)); // safety net
-    // Offensive line by slot + block targets for everyone (js/concepts/line.js).
+    // Offensive line by slot + block targets for everyone (the team's rules/line.js).
     if (PB.engine.blocking) PB.engine.blocking(play, parsed.concept, conceptDef);
     return play;
   }
 
-  PB.engine = { parseCall, composeCall, buildPlay, sideSign, timePath, rules, kit: K };
+  PB.engine = { parseCall, composeCall, buildPlay, sideSign, mirrorSide, timePath, rules, kit: K,
+    nearPlayer: () => D.base.fSpot.id }; // the back the "near" word moves
 })(window.PB = window.PB || {});

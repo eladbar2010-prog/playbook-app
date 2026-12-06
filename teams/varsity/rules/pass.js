@@ -1,7 +1,7 @@
 /* Pass concepts: STOPS, SWORDS, OUTS, SPRINT OUT, BUBBLE, BOOT.
  * Routes follow the team's SLOT ORDER rule (see CLAUDE.md): the concept's route runners are
  * sorted by where they stand at the snap (after motion), from the play-side sideline across,
- * and get the routes listed in js/data/concepts.js (slots) in that order. Never by letter.
+ * and get the routes listed in teams/varsity/data/concepts.js (slots) in that order. Never by letter.
  * QB, T and the line are handled here; T always blocks (or fakes, then blocks).
  */
 (function (PB) {

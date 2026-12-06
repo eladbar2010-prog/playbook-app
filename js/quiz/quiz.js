@@ -12,11 +12,13 @@
   const t = PB.t;
   const U = PB.util;
 
-  const POSITIONS = ['X', 'Z', 'H', 'Y', 'T', 'F', 'LT', 'LG', 'C', 'RG', 'RT']; // never the QB
-  const TYPES = ['job', 'picture', 'spot', 'draw', 'who'];
-  const LENGTH = 10;
-  // Mix: how often each type comes up. Linemen mostly get "Who do you block?".
-  const MIX = { skill: { job: 3, picture: 3, spot: 2, draw: 3, who: 1 }, line: { job: 2, picture: 1, spot: 0, draw: 2, who: 6 } };
+  // From the team config (quiz): positions asked (never the QB), the question types this team uses,
+  // session length, and the mix (how often each type comes up for skill players / linemen).
+  const QZ = PB.team.quiz;
+  const POSITIONS = QZ.positions;
+  const TYPES = QZ.types;
+  const LENGTH = QZ.length;
+  const MIX = QZ.mix;
   const isLine = pos => PB.Field.isLine(pos);
 
   const types = {};

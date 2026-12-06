@@ -78,7 +78,7 @@
   function lineWord(v, s, pos, pull) {
     if (pull) return v.x < 0 ? '@dirw.pullLeft' : '@dirw.pullRight'; // a pull to the wrong side is a wrong pull
     if (Math.abs(v.x) <= 0.45 * v.y) return '@dirw.up';
-    if (pos === 'C' || !s.x) return v.x < 0 ? '@dirw.left' : '@dirw.right';
+    if (pos === PB.team.center || !s.x) return v.x < 0 ? '@dirw.left' : '@dirw.right';
     return v.x * Math.sign(s.x) > 0 ? '@dirw.out' : '@dirw.in';
   }
   function gradeLine(drawn, play, pos) {

@@ -1,5 +1,5 @@
 /* Play numbering, route shapes and concept parameters. Purely declarative;
- * the rules that use them live in js/concepts/run.js and js/concepts/pass.js.
+ * the rules that use them live in teams/varsity/rules/run.js and pass.js.
  * Hole and pass-series directions are fixed (odd = left, even = right), independent of RT/LT.
  */
 (function (PB) {
@@ -57,7 +57,7 @@
     fake: { dx: 5, y: -5.5 },   // QB fake after a handoff, away from the hole
     edge: { dx: 5, y: -2 } };   // spare back blocks the play-side edge
 
-  // rule = function name in js/concepts/*.js. sampleNumbers = numbers the quiz may use for variants.
+  // rule = function name in teams/varsity/rules/*.js. sampleNumbers = numbers the quiz may use for variants.
   PB.data.concepts = {
     // ---- Runs ----
     DIVE:    Object.assign({ type: 'run', rule: 'dive', meshT: 0.2, deepBlockY: 6, sampleNumbers: ['21', '22', '23', '24'] }, RUN),

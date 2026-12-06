@@ -27,9 +27,11 @@
   function linkText(text) {
     return U.esc(text).replace(TEXT_RE, (m, pre, w) => (ok(w) ? pre + termSpan(byWord[w.toLowerCase()], w) : m));
   }
+  // Play numbers in a call link to the team's numbering entry (config glossary.numberTerm).
+  const NUMBER_TERM = (PB.team.glossary || {}).numberTerm;
   function linkCall(call) {
     return U.esc(call).replace(CALL_RE, (m, pre, w) =>
-      /^\d{2,3}$/.test(w) ? pre + termSpan('numbering', w) : ok(w) ? pre + termSpan(byWord[w.toLowerCase()], w) : m);
+      /^\d{2,3}$/.test(w) ? (NUMBER_TERM ? pre + termSpan(NUMBER_TERM, w) : m) : ok(w) ? pre + termSpan(byWord[w.toLowerCase()], w) : m);
   }
 
   // ---- Popup ----

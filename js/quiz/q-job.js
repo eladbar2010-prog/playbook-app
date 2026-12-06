@@ -38,18 +38,19 @@
 
   /* Linemen: the answers are block TYPES. Wrong answers use other block types, with defenders
    * and teammates from this play so they read like real jobs. */
-  const OL_KEYS = ['ol.drive', 'ol.down', 'ol.reach', 'ol.seal', 'ol.hinge', 'ol.double', 'ol.climb',
-    'ol.pull.trap', 'ol.pull.hole', 'ol.pull.kick', 'ol.pull.lead', 'ol.slide'];
-  const family = k => ({ 'ol.doubleStay': 'ol.double', 'ol.driveRun': 'ol.drive' }[k] || k);
+  // The team's line-job texts (config quiz.lineJobs): keys, key families, holes used in wrong answers.
+  const LJ = PB.team.quiz.lineJobs;
+  const OL_KEYS = LJ.keys;
+  const family = k => LJ.family[k] || k;
   function lineJobs(play, pos) {
     const a = play.assign[pos], correct = jobOf(play, pos);
     const defs = play.defOrder.filter(id => play.defense[id].kind !== 'db');
     const lbs = play.defOrder.filter(id => play.defense[id].kind === 'lb');
-    const mates = ['LT', 'LG', 'C', 'RG', 'RT'].filter(id => id !== pos);
+    const mates = PB.team.linemen.filter(id => id !== pos);
     const wrong = U.shuffle(OL_KEYS.filter(k => k !== family(a.key))).slice(0, 3).map(key => ({
       parts: [{ key, params: {
         def: U.pick(defs.filter(d => d !== a.target)), lb: U.pick(lbs), mate: U.pick(mates),
-        hole: U.pick(['1', '2', '3', '4']), dirTo: '@dirTo.' + U.pick(['left', 'right'])
+        hole: U.pick(LJ.holes), dirTo: '@dirTo.' + U.pick(['left', 'right'])
       } }],
       cat: 'block'
     }));

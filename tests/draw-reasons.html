@@ -10,19 +10,13 @@
   <h1>"Draw your route" grading: reasons</h1>
   <p id="summary">running…</p>
   <pre id="out"></pre>
-  <!-- Same scripts as index.html, without the app screens (app.js / pwa.js). -->
+  <!-- Same scripts as index.html, without the app screens (app.js / pwa.js).
+       The team comes from ?team=<id> like in the app (default varsity). -->
+  <script src="../teams/index.js"></script>
+  <script src="../js/team.js"></script>
   <script src="../js/i18n.js"></script>
-  <script src="../js/data/formations.js"></script>
-  <script src="../js/data/motions.js"></script>
-  <script src="../js/data/concepts.js"></script>
-  <script src="../js/data/calls.js"></script>
-  <script src="../js/data/glossary.js"></script>
-  <script src="../js/data/defense.js"></script>
-  <script src="../js/data/ol-rules.js"></script>
   <script src="../js/engine.js"></script>
-  <script src="../js/concepts/run.js"></script>
-  <script src="../js/concepts/pass.js"></script>
-  <script src="../js/concepts/line.js"></script>
+  <script>PB.teams.load('rules');</script>
   <script src="../js/field.js"></script>
   <script src="../js/util.js"></script>
   <script src="../js/glossary.js"></script>
@@ -40,7 +34,7 @@
     const out = [], fails = [];
     const draw = PB.quiz._types ? PB.quiz._types.draw : null;
     const DIR_KEYS = ['why.start', 'why.after', 'why.lineDir'];
-    const POS = ['X', 'Z', 'H', 'Y', 'T', 'F', 'LT', 'LG', 'C', 'RG', 'RT'];
+    const POS = PB.team.quiz.positions;
     const rot = (v, deg) => { const a = deg * Math.PI / 180; return { x: v.x * Math.cos(a) - v.y * Math.sin(a), y: v.x * Math.sin(a) + v.y * Math.cos(a) }; };
     // Turn the whole drawing around the start / from point i on, or move point i deeper.
     const turnFrom = (pts, i, deg) => pts.map((p, k) => {

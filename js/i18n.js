@@ -2,7 +2,9 @@
  * t(key, params): {name} placeholders are filled from params; a param value
  * starting with '@' is itself a translation key (e.g. '@side.left').
  * Football terms stay in English in both languages.
- * Assignment texts are written in plain words a young player understands.
+ * Shared UI texts live here; the team's own texts (assignments, routes, ...) come from
+ * teams/<id>/data/strings.js (PB.data.strings) and are merged in. Languages: the team config's
+ * `languages` (the first one is the default).
  */
 (function (PB) {
   'use strict';
@@ -17,10 +19,6 @@
       'pos.none': '—',
 
       'filter.all': 'All',
-      'pers.White': 'White',
-      'pers.Gold': 'Gold',
-      'pers.Green': 'Green',
-      'pers.Black': 'Black',
 
       'home.quiz': 'Quiz me',
       'home.glossary': 'Glossary',
@@ -90,59 +88,12 @@
       'quiz.again': 'Play again',
       'quiz.newSetup': 'Change settings',
 
-      'gap.A': 'A gap',
-      'gap.B': 'B gap',
-      'gap.C': 'C gap',
-      'gap.EDGE': 'outside',
       'side.left': 'left',
       'side.right': 'right',
       'dirTo.left': 'to the left',
       'dirTo.right': 'to the right',
 
-      // Assignments (plain language)
-      'asg.block': 'Block the player right in front of you. Don\'t let him get past you.',
-      'asg.stalk': 'Stalk block: go at the cornerback in front of you, stay in front of him and don\'t let him get past.',
-      'asg.carry': 'You get the ball! Take the handoff from the QB and run straight through hole {hole} ({side} {gap}).',
-      'asg.qbKeep': 'Keep the ball and run through hole {hole} ({side} {gap}).',
-      'asg.lead': 'Run ahead of the ball carrier through hole {hole} and block the {def} (lead block).',
-      'asg.qbHandoff': 'Give the ball to the {carrier} (handoff), then pretend you still have it and run {dirTo}.',
-      'asg.edgePlay': 'Run outside on the side the ball goes and block the first defender there (edge block).',
-      'asg.sprintQB': 'Take 2 steps back, then run {dirTo} behind the line and throw while running (SPRINT OUT).',
-      'asg.edgeSprint': 'Run outside on the side the QB runs to and kick out the {def}: hit him from the inside and push him toward the sideline.',
-      'asg.protectBack': 'Stay back and protect the QB: block anyone coming from the other side.',
-      'asg.motion': 'Before the snap: {desc} ({type} motion).',
-      'asg.none': 'No assignment defined yet.',
-      'asg.dive': 'You get the ball! Take the handoff and hit hole {hole} ({side} {gap}) fast and straight (DIVE).',
-      'asg.fakeWide': 'Fake: run wide {dirTo} like you have the ball.',
-      'asg.blockDeep': 'Run at the nearest safety or corner downfield and block him.',
-      'asg.kickOut': 'Block the end on the {side} side from the inside out (kick-out).',
-      'asg.counterCarry': 'Take one step away, then cut back, take the handoff and run through hole {hole} ({side} {gap}) (COUNTER).',
-      'asg.pitchCarry': 'Run wide to the {side} edge, catch the PITCH from the QB and run around the edge.',
-      'asg.qbPitch': 'PITCH the ball to the {carrier} running wide to the {side}.',
-      'asg.crack': 'Crack block: go inside and block the nearest linebacker or safety.',
-      'asg.jetCarry': 'You get the ball! Take the handoff on the run and go around the {side} edge (JET).',
-      'asg.jetT': 'Fake that you get the ball up the middle, then block.',
-      'asg.blockOut': 'Block the defender in front of you and push him toward the sideline.',
-      'asg.optionQB': 'Keep the ball and attack the {side} edge (OPTION / SPEED).',
-      'asg.optionDive': 'Dive inside on the {side} side like you have the ball, then block.',
-      'asg.pitchPath': 'Run wide and stay about 4 yards outside and 1 yard behind the QB (pitch path).',
-      'asg.qbDrop': 'Take the snap, drop back 2 steps and throw.',
-      'asg.protect': 'Stay in and protect the QB: block anyone who comes at him.',
-      'asg.qbBubble': 'Take the snap and throw fast to the BUBBLE receiver.',
-      'asg.blockBubble': 'Block for the BUBBLE: take the defender over him or the nearest one outside, so he has room.',
-      'asg.blockNear': 'Block the defender closest to you and stay in front of him.',
-      'asg.bootQB': 'Fake the handoff, then roll out {dirTo} (BOOT) and throw on the run.',
-      'asg.bootFakeT': 'Fake that you get the ball in hole {hole}, then block the A gap: anyone coming through between the C and a guard.',
-      'asg.jetFake': 'After the snap keep running across at full speed. You are a fake, no ball.',
 
-      'route.stop': 'Run 8 yards, stop and turn back to the QB (STOPS).',
-      'route.sword': 'Run on a diagonal toward the middle, to about 6–7 yards (SWORDS).',
-      'route.go': 'Run straight up the field as fast as you can (vertical).',
-      'route.fade': 'Release a little outside and run deep up the field near the sideline (fade).',
-      'route.out': 'Run 5 yards straight up, then cut toward your sideline (5-yard out).',
-      'route.post': 'Run 10 yards straight up, then cut on a diagonal toward the middle, deep (post).',
-      'route.crosser': 'Run up a few yards, then across the field deep, about 15 yards, toward the side the QB rolls to (crosser).',
-      'route.bubble': 'Step back and out toward the sideline and catch the quick pass (BUBBLE).',
 
       // "Draw your route" – why it is wrong
       'why.start': 'You started {mine}, the route starts {right}.',
@@ -165,28 +116,7 @@
       'dirw.pullRight': 'behind the line to the right (pull)',
       'why.lineDir': 'You blocked {mine}, the block goes {right}.',
 
-      // Offensive line (by slot). {def} = the defender you block.
-      'ol.drive': 'Drive block the {def}: fire straight out at him and push him back.',
-      'ol.down': 'Down block on the {def}: step inside toward the ball and push him down the line.',
-      'ol.reach': 'Reach block the {def}: step {dirTo}, then up, and get on his outside shoulder.',
-      'ol.seal': "Seal the {def}: step inside and wall him off so he can't chase the play.",
-      'ol.double': 'Double team the {def} with the {mate}, then climb to the {lb}.',
-      'ol.doubleStay': 'Double team the {def} with the {mate}. Stay on him while the {mate} climbs to the {lb}.',
-      'ol.hinge': 'Hinge: step back and outside and wall off the {def}, so nobody chases the play from behind.',
-      'ol.driveRun': 'Block the {def} like a run play: fire out at him so the defense believes the fake.',
-      'ol.climb': 'Climb to the {def}: go straight up to the linebacker level and block him.',
-      'ol.pull.trap': 'Pull and trap the {def}: step back, run behind the line and hit him from the inside.',
-      'ol.pull.hole': 'Pull: run behind the line, go up through hole {hole} and block the {def}.',
-      'ol.pull.kick': 'Pull and kick out the {def}: run behind the line and push him out from the inside.',
-      'ol.pull.lead': 'Pull outside and lead for the ball carrier: block the {def}.',
-      'ol.slide': 'Slide {dirTo} with the whole line, about 1 yard back, and block the {def} in your gap.',
-      'ol.slideGap': 'Slide {dirTo} with the whole line, about 1 yard back. Nobody is in your gap: block whoever comes through it. Stay at the line.',
-      'ol.help': 'Help the {mate} on the {def}: hit him together with the {mate} and stay at the line (pass play: never go downfield).',
-      'route.blockFlat': 'Block for 1–2 seconds, then release to the flat: out toward the sideline on the side the QB rolls to (block-and-release).',
 
-      // Defense / box view
-      'def.leftKick': 'left for the kick-out',
-      'def.read': 'unblocked (read)',
       'pwa.install': 'Install app',
       'pwa.update': 'New version available – tap to refresh',
       'pwa.ios.title': 'Install on your iPhone',
@@ -201,17 +131,7 @@
       'card.target': 'You block: {def}',
       'card.targetThen': 'You block: {def}, then {lb}',
 
-      'route.comeback': 'Run 12 yards straight up, stop, and come back toward the sideline to 10 yards (comeback).',
-      'route.corner': 'Run 10 yards straight up, then cut on a diagonal toward the sideline, going deep (corner).',
-      'route.in': 'Run 10 yards straight up, then cut across toward the middle of the field (10-yard in).',
-      'route.drag': 'Run across the field close to the line, about 3 yards deep, toward the side the QB runs to (drag).',
-      'route.flat': 'Run a few steps, then out toward the sideline on the side the QB rolls to, close to the line (flat).',
-      'route.whip': 'Take 3–4 steps angled inside, like a slant, to about 3 yards. Plant your foot, turn back outside toward your sideline and run flat at about 3 yards (whip).',
 
-      'motion.CAB': 'come in and stop next to the last player on the line',
-      'motion.BUS': 'run across the formation to the other side',
-      'motion.JET': 'run full speed across, just behind the line, and take the ball',
-      'motion.SUB': 'run across deep, behind the QB and the T'
     },
 
     he: {
@@ -223,10 +143,6 @@
       'pos.none': '—',
 
       'filter.all': 'הכל',
-      'pers.White': 'לבן',
-      'pers.Gold': 'זהב',
-      'pers.Green': 'ירוק',
-      'pers.Black': 'שחור',
 
       'home.quiz': 'בחן אותי',
       'home.glossary': 'מילון מונחים',
@@ -294,58 +210,12 @@
       'quiz.again': 'שחק שוב',
       'quiz.newSetup': 'שינוי הגדרות',
 
-      'gap.A': 'A gap',
-      'gap.B': 'B gap',
-      'gap.C': 'C gap',
-      'gap.EDGE': 'בחוץ',
       'side.left': 'שמאלי',
       'side.right': 'ימני',
       'dirTo.left': 'שמאלה',
       'dirTo.right': 'ימינה',
 
-      'asg.block': 'חסום את השחקן שעומד מולך. אל תיתן לו לעבור אותך.',
-      'asg.stalk': 'stalk block: חסום את הקורנר שמולך – תישאר מולו ואל תיתן לו לעבור.',
-      'asg.carry': 'אתה מקבל את הכדור! קח את ה-handoff מה-QB ורוץ ישר דרך חור {hole} ({gap} {side}).',
-      'asg.qbKeep': 'שמור את הכדור ורוץ דרך חור {hole} ({gap} {side}).',
-      'asg.lead': 'רוץ לפני נושא הכדור דרך חור {hole} וחסום את ה-{def} (lead block).',
-      'asg.qbHandoff': 'תן את הכדור ל-{carrier} (handoff), ואז תעמיד פנים שהכדור אצלך ורוץ {dirTo}.',
-      'asg.edgePlay': 'רוץ החוצה לצד שאליו הולך הכדור וחסום את המגן הראשון שם (edge block).',
-      'asg.sprintQB': 'קח 2 צעדים אחורה, רוץ {dirTo} מאחורי הקו וזרוק תוך כדי ריצה (SPRINT OUT).',
-      'asg.edgeSprint': 'רוץ החוצה בצד שאליו רץ ה-QB ועשה kick-out ל-{def}: פגע בו מבפנים ודחוף אותו לכיוון הקו הצדדי.',
-      'asg.protectBack': 'תישאר מאחור ותגן על ה-QB: חסום כל מי שמגיע מהצד השני.',
-      'asg.motion': 'לפני ה-snap: {desc} ({type} motion).',
-      'asg.none': 'עדיין לא הוגדרה משימה.',
-      'asg.dive': 'אתה מקבל את הכדור! קח את ה-handoff ותיכנס לחור {hole} ({gap} {side}) מהר וישר (DIVE).',
-      'asg.fakeWide': 'fake: רוץ רחב {dirTo} כאילו הכדור אצלך.',
-      'asg.blockDeep': 'רוץ אל ה-safety או הקורנר הכי קרוב בעומק וחסום אותו.',
-      'asg.kickOut': 'חסום את ה-end בצד ה{side} מבפנים החוצה (kick-out).',
-      'asg.counterCarry': 'קח צעד אחד לצד השני, חזור, קח את ה-handoff ורוץ דרך חור {hole} ({gap} {side}) (COUNTER).',
-      'asg.pitchCarry': 'רוץ רחב ל-edge ה{side}, תפוס את ה-PITCH מה-QB ורוץ מסביב ל-edge.',
-      'asg.qbPitch': 'זרוק PITCH ל-{carrier} שרץ רחב לצד ה{side}.',
-      'asg.crack': 'crack block: היכנס פנימה וחסום את ה-linebacker או ה-safety הכי קרוב.',
-      'asg.jetCarry': 'אתה מקבל את הכדור! קח את ה-handoff בריצה ורוץ מסביב ל-edge ה{side} (JET).',
-      'asg.jetT': 'תעמיד פנים שאתה מקבל את הכדור באמצע, ואז חסום.',
-      'asg.blockOut': 'חסום את המגן שמולך ודחוף אותו לכיוון הקו הצדדי.',
-      'asg.optionQB': 'שמור את הכדור ותתקוף את ה-edge ה{side} (OPTION / SPEED).',
-      'asg.optionDive': 'תיכנס פנימה בצד ה{side} כאילו הכדור אצלך, ואז חסום.',
-      'asg.pitchPath': 'רוץ רחב ותישאר בערך 4 יארד בחוץ ויארד אחד מאחורי ה-QB (pitch path).',
-      'asg.qbDrop': 'קח את ה-snap, קח 2 צעדים אחורה וזרוק.',
-      'asg.protect': 'תישאר ותגן על ה-QB: חסום כל מי שמגיע אליו.',
-      'asg.qbBubble': 'קח את ה-snap וזרוק מהר לרסיבר של ה-BUBBLE.',
-      'asg.blockBubble': 'חסום בשביל ה-BUBBLE: קח את המגן שמולו או את הכי קרוב מבחוץ, כדי שיהיה לו מקום.',
-      'asg.blockNear': 'חסום את המגן הכי קרוב אליך ותישאר מולו.',
-      'asg.bootQB': 'תעמיד פנים שאתה מוסר, ואז צא {dirTo} (BOOT) וזרוק תוך כדי ריצה.',
-      'asg.bootFakeT': 'תעמיד פנים שאתה מקבל את הכדור בחור {hole}, ואז חסום את ה-A gap: כל מי שעובר בין ה-C לגארד.',
-      'asg.jetFake': 'אחרי ה-snap תמשיך לרוץ לרוחב במהירות מלאה. אתה fake, בלי כדור.',
 
-      'route.stop': 'רוץ 8 יארד, עצור והסתובב אל ה-QB (STOPS).',
-      'route.sword': 'רוץ באלכסון לכיוון האמצע, לעומק 6–7 יארד בערך (SWORDS).',
-      'route.go': 'רוץ ישר קדימה הכי מהר שאתה יכול (vertical).',
-      'route.fade': 'צא קצת החוצה ורוץ עמוק קדימה, קרוב לקו הצדדי (fade).',
-      'route.out': 'רוץ 5 יארד ישר קדימה, ואז חתוך לכיוון הקו הצדדי שלך (5-yard out).',
-      'route.post': 'רוץ 10 יארד ישר קדימה, ואז חתוך באלכסון לכיוון האמצע, לעומק (post).',
-      'route.crosser': 'רוץ כמה יארד קדימה, ואז לרוחב המגרש בעומק, בערך 15 יארד, לכיוון הצד שאליו יוצא ה-QB (crosser).',
-      'route.bubble': 'צעד אחורה והחוצה לכיוון הקו הצדדי ותפוס את המסירה המהירה (BUBBLE).',
 
       'why.start': 'התחלת {mine}, המסלול מתחיל {right}.',
       'why.noBreak': 'לא חתכת. במסלול הזה חותכים בעומק של כ-{c} יארד.',
@@ -367,26 +237,7 @@
       'dirw.pullRight': 'מאחורי הקו ימינה (pull)',
       'why.lineDir': 'חסמת {mine}, החסימה הולכת {right}.',
 
-      'ol.drive': 'drive block על ה-{def}: צא ישר עליו ודחוף אותו אחורה.',
-      'ol.down': 'down block על ה-{def}: צעד פנימה לכיוון הכדור ודחוף אותו לאורך הקו.',
-      'ol.reach': 'reach block על ה-{def}: צעד {dirTo}, ואז קדימה, ותגיע לכתף החיצונית שלו.',
-      'ol.seal': 'seal על ה-{def}: צעד פנימה ותעמוד כמו קיר, כדי שלא ירדוף אחרי המהלך.',
-      'ol.double': 'double team על ה-{def} יחד עם ה-{mate}, ואז climb ל-{lb}.',
-      'ol.doubleStay': 'double team על ה-{def} יחד עם ה-{mate}. תישאר עליו בזמן שה-{mate} עולה ל-{lb}.',
-      'ol.hinge': 'hinge: צעד אחורה והחוצה ותעמוד כקיר מול ה-{def}, כדי שאף אחד לא ירדוף אחרי המהלך מאחור.',
-      'ol.driveRun': 'חסום את ה-{def} כמו במהלך ריצה: צא עליו חזק כדי שההגנה תאמין להטעיה.',
-      'ol.climb': 'climb ל-{def}: עלה ישר לגובה של ה-linebackers וחסום אותו.',
-      'ol.pull.trap': 'pull ו-trap על ה-{def}: צעד אחורה, רוץ מאחורי הקו ופגע בו מבפנים.',
-      'ol.pull.hole': 'pull: רוץ מאחורי הקו, עלה דרך חור {hole} וחסום את ה-{def}.',
-      'ol.pull.kick': 'pull ו-kick-out על ה-{def}: רוץ מאחורי הקו ודחוף אותו החוצה מבפנים.',
-      'ol.pull.lead': 'pull החוצה והובל את נושא הכדור: חסום את ה-{def}.',
-      'ol.slide': 'slide {dirTo} עם כל הקו, בערך יארד אחורה, וחסום את ה-{def} ב-gap שלך.',
-      'ol.slideGap': 'slide {dirTo} עם כל הקו, בערך יארד אחורה. אין אף אחד ב-gap שלך: חסום את מי שעובר בו. תישאר על הקו.',
-      'ol.help': 'עזור ל-{mate} על ה-{def}: פגע בו יחד עם ה-{mate} ותישאר על הקו (מהלך מסירה: אסור לעלות קדימה).',
-      'route.blockFlat': 'חסום 1–2 שניות, ואז צא ל-flat: החוצה לכיוון הקו הצדדי בצד שאליו יוצא ה-QB (block-and-release).',
 
-      'def.leftKick': 'נשאר ל-kick-out',
-      'def.read': 'unblocked (read)',
       'pwa.install': 'התקן את האפליקציה',
       'pwa.update': 'יש גרסה חדשה – הקש לרענון',
       'pwa.ios.title': 'התקנה באייפון',
@@ -401,24 +252,22 @@
       'card.target': 'אתה חוסם: {def}',
       'card.targetThen': 'אתה חוסם: {def}, ואז {lb}',
 
-      'route.comeback': 'רוץ 12 יארד ישר קדימה, עצור וחזור לכיוון הקו הצדדי, לעומק 10 יארד (comeback).',
-      'route.corner': 'רוץ 10 יארד ישר קדימה, ואז חתוך באלכסון לכיוון הקו הצדדי, לעומק (corner).',
-      'route.in': 'רוץ 10 יארד ישר קדימה, ואז חתוך לרוחב לכיוון אמצע המגרש (10-yard in).',
-      'route.drag': 'רוץ לרוחב המגרש קרוב לקו, בעומק של בערך 3 יארד, לכיוון הצד שאליו רץ ה-QB (drag).',
-      'route.flat': 'רוץ כמה צעדים ואז החוצה לכיוון הקו הצדדי בצד שאליו יוצא ה-QB, קרוב לקו (flat).',
-      'route.whip': 'צעד 3–4 צעדים באלכסון פנימה, כמו slant, לעומק של בערך 3 יארד. נעץ רגל, הסתובב חזרה החוצה לכיוון הקו הצדדי שלך ורוץ ישר בעומק של בערך 3 יארד (whip).',
 
-      'motion.CAB': 'התקרב פנימה ועצור ליד השחקן האחרון על הקו',
-      'motion.BUS': 'רוץ לרוחב המערך לצד השני',
-      'motion.JET': 'רוץ במהירות מלאה לרוחב, ממש מאחורי הקו, וקח את הכדור',
-      'motion.SUB': 'רוץ לצד השני בעומק, מאחורי ה-QB וה-T'
     }
   };
 
-  const KEY = 'pb.lang';
+  // The team's texts on top of the shared ones; only the team's languages are offered.
+  const TEAM = PB.team || {};
+  const LANGS = (TEAM.languages || Object.keys(STRINGS)).filter(l => STRINGS[l]);
+  const teamStrings = (PB.data && PB.data.strings) || {};
+  LANGS.forEach(l => Object.assign(STRINGS[l], teamStrings[l] || {}));
+
+  const KEY = 'lang';
+  const store = PB.store;
   const listeners = [];
-  let lang = 'he'; // Hebrew is the default
-  try { const saved = localStorage.getItem(KEY); if (STRINGS[saved]) lang = saved; } catch (e) { /* storage blocked */ }
+  let lang = LANGS[0]; // the team's default language
+  const saved = store.get(KEY, null);
+  if (LANGS.includes(saved)) lang = saved;
 
   function t(key, params) {
     let s = STRINGS[lang][key];
@@ -448,9 +297,9 @@
   }
 
   function setLang(l) {
-    if (!STRINGS[l] || l === lang) return;
+    if (!LANGS.includes(l) || l === lang) return;
     lang = l;
-    try { localStorage.setItem(KEY, l); } catch (e) { /* ignore */ }
+    store.set(KEY, l);
     apply();
     listeners.forEach(fn => fn(l));
   }
@@ -462,6 +311,7 @@
   PB.i18n = {
     t, apply, setLang, has,
     get lang() { return lang; },
+    languages: LANGS,
     onChange(fn) { listeners.push(fn); }
   };
 })(window.PB = window.PB || {});

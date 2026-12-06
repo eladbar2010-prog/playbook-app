@@ -3,9 +3,11 @@
  * background and the page shows "New version available – tap to refresh" (js/pwa.js); tapping it
  * activates the new version and reloads. Add every new app file to FILES (a test checks the list).
  * Only runs over http(s); opened from file:// the app works without it.
+ * Every team's files are listed (teams/<id>/...): ?team=<id> works offline too. Page loads with any
+ * query (?team=jv) get the same cached index.html.
  */
 'use strict';
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const CACHE = 'playbook-' + CACHE_VERSION;
 const FILES = [
   './',
@@ -17,18 +19,10 @@ const FILES = [
   'icons/icon-maskable-512.png',
   'icons/apple-touch-icon.png',
   'css/styles.css',
+  // Shared engine
+  'js/team.js',
   'js/i18n.js',
-  'js/data/formations.js',
-  'js/data/motions.js',
-  'js/data/concepts.js',
-  'js/data/calls.js',
-  'js/data/glossary.js',
-  'js/data/defense.js',
-  'js/data/ol-rules.js',
   'js/engine.js',
-  'js/concepts/run.js',
-  'js/concepts/pass.js',
-  'js/concepts/line.js',
   'js/field.js',
   'js/util.js',
   'js/glossary.js',
@@ -39,7 +33,21 @@ const FILES = [
   'js/quiz/q-draw.js',
   'js/quiz/q-who.js',
   'js/app.js',
-  'js/pwa.js'
+  'js/pwa.js',
+  // Teams
+  'teams/index.js',
+  'teams/varsity/team.js',
+  'teams/varsity/data/strings.js',
+  'teams/varsity/data/formations.js',
+  'teams/varsity/data/motions.js',
+  'teams/varsity/data/concepts.js',
+  'teams/varsity/data/calls.js',
+  'teams/varsity/data/glossary.js',
+  'teams/varsity/data/defense.js',
+  'teams/varsity/data/ol-rules.js',
+  'teams/varsity/rules/run.js',
+  'teams/varsity/rules/pass.js',
+  'teams/varsity/rules/line.js'
 ];
 
 // Install: download every file fresh (skip the HTTP cache) into this version's cache.

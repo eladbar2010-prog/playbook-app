@@ -3,21 +3,32 @@
  * The field is never mirrored by RTL; its container is forced to dir="ltr".
  * Rest state is ALWAYS the pre-snap alignment with all paths drawn.
  * Views: 'full' (portrait phones: cropped to the players and paths) and 'box' (zoomed on the line).
- * Defense (data/defense.js): faint letters in the full view, full circles in the box view.
+ * Defense (the team's data/defense.js): faint letters in the full view, full circles in the box view.
+ * Team-specific: field size and views (config.field), linemen (box view), the center (square body,
+ * snaps the ball) and every color (theme CSS variables) come from the team config (PB.team).
  */
 (function (PB) {
   'use strict';
 
-  const VIEW = { minX: -27, maxX: 27, minY: -10.5, maxY: 16.5 }; // the normal full view
-  const AREA = { minY: -35, maxY: 55 };  // grass drawn beyond it, so a tall quiz field never shows empty bands
-  const BOX = { minX: -10, maxX: 10, minY: -4.5, maxY: 7.5 };     // the box: ±10 yd, 4.5 back to 7.5 deep
-  const PORTRAIT = { back: 8, deep: 12, side: 3 };                // portrait crop (never cuts a player/path)
-  const SIDELINE = 26.67;
-  const HASH = 3.08;
+  const TEAM = PB.team;
+  const FIELD = TEAM.field;
+  const VIEW = FIELD.view;          // the normal full view
+  const AREA = FIELD.area;          // grass drawn beyond it, so a tall quiz field never shows empty bands
+  const BOX = FIELD.box;            // the box view around the line
+  const PORTRAIT = FIELD.portrait;  // portrait crop (never cuts a player/path)
+  const SIDELINE = FIELD.sideline;
+  const HASH = FIELD.hash;
+  const LINEMEN = TEAM.linemen;
+  const CENTER = TEAM.center;       // drawn as a square; the snap starts from him
   const R0 = 1.05;                                                 // base player radius (yards)
   const R_MIN = 0.8;      // smallest player radius (yards) when neighbours are close
   const GAP_PX = 3;       // on-screen gap kept between two circles
-  const COLORS = { route: '#ffffff', block: '#ffffff', carry: '#ff3b30', fake: '#c9d3e0', motion: '#ffd60a' };
+  // Colors: the team's theme variables (set on <html> by js/team.js), read once.
+  const colors = {};
+  const C = name => {
+    if (colors[name] === undefined) colors[name] = getComputedStyle(document.documentElement).getPropertyValue('--' + name).trim();
+    return colors[name];
+  };
   const DASH = { motion: '0.8 0.55', fake: '0.05 0.5' };
   const PLAY_MS = 3000;   // post-snap phase
   const SNAP_MS = 400;    // short pause between motion and snap
@@ -47,28 +58,28 @@
   // ---- Static markup --------------------------------------------------------
   function fieldMarkup() {
     const w = VIEW.maxX - VIEW.minX, h = AREA.maxY - AREA.minY;
-    let s = `<rect x="${VIEW.minX}" y="${-AREA.maxY}" width="${w}" height="${h}" fill="#1c6630"/>`;
+    let s = `<rect x="${VIEW.minX}" y="${-AREA.maxY}" width="${w}" height="${h}" fill="${C('field-bg')}"/>`;
     for (let y = AREA.minY; y < AREA.maxY; y += 5) { // 5-yard stripes
       const k = ((y / 5) % 2 + 2) % 2;
-      s += `<rect x="${-SIDELINE}" y="${SY(y + 5)}" width="${2 * SIDELINE}" height="5" fill="${k ? '#2c8a3e' : '#309545'}"/>`;
+      s += `<rect x="${-SIDELINE}" y="${SY(y + 5)}" width="${2 * SIDELINE}" height="5" fill="${k ? C('field-stripe-2') : C('field-stripe-1')}"/>`;
     }
     for (let y = AREA.minY; y <= AREA.maxY; y += 5) { // yard lines + depth numbers
       if (y === 0) continue;
-      s += `<line x1="${-SIDELINE}" x2="${SIDELINE}" y1="${SY(y)}" y2="${SY(y)}" stroke="#fff" stroke-opacity=".8" stroke-width=".14"/>`;
+      s += `<line x1="${-SIDELINE}" x2="${SIDELINE}" y1="${SY(y)}" y2="${SY(y)}" stroke="${C('field-line')}" stroke-opacity=".8" stroke-width=".14"/>`;
       [-SIDELINE + 2.2, SIDELINE - 2.2].forEach(x => {
-        s += `<text x="${x}" y="${SY(y)}" dy="-.35" text-anchor="middle" font-size="1.25" fill="#fff" fill-opacity=".55" font-weight="700">${Math.abs(y)}</text>`;
+        s += `<text x="${x}" y="${SY(y)}" dy="-.35" text-anchor="middle" font-size="1.25" fill="${C('field-line')}" fill-opacity=".55" font-weight="700">${Math.abs(y)}</text>`;
       });
     }
     for (let y = AREA.minY; y <= AREA.maxY; y++) { // hash marks
       if (y % 5 === 0) continue;
       [-HASH, HASH].forEach(x => {
-        s += `<line x1="${x - 0.35}" x2="${x + 0.35}" y1="${SY(y)}" y2="${SY(y)}" stroke="#fff" stroke-opacity=".6" stroke-width=".12"/>`;
+        s += `<line x1="${x - 0.35}" x2="${x + 0.35}" y1="${SY(y)}" y2="${SY(y)}" stroke="${C('field-line')}" stroke-opacity=".6" stroke-width=".12"/>`;
       });
     }
     [-SIDELINE, SIDELINE].forEach(x => { // sidelines
-      s += `<line x1="${x}" x2="${x}" y1="${-AREA.maxY}" y2="${-AREA.minY}" stroke="#fff" stroke-width=".35"/>`;
+      s += `<line x1="${x}" x2="${x}" y1="${-AREA.maxY}" y2="${-AREA.minY}" stroke="${C('field-line')}" stroke-width=".35"/>`;
     });
-    s += `<line x1="${-SIDELINE}" x2="${SIDELINE}" y1="0" y2="0" stroke="#2f7bff" stroke-width=".32"/>`; // LOS
+    s += `<line x1="${-SIDELINE}" x2="${SIDELINE}" y1="0" y2="0" stroke="${C('los')}" stroke-width=".32"/>`; // LOS
     return s;
   }
 
@@ -77,7 +88,7 @@
    * holdAt = index of a point where a short block bar is drawn (block-and-release).
    * ghost = faint circle at the end. */
   function pathMarkup(id, path, ghost) {
-    const col = COLORS[path.kind] || '#fff';
+    const col = C('path-' + path.kind) || C('path-route');
     const pts = path.pts.map(p => ({ x: SX(p.x), y: SY(p.y) }));
     if (pts.length < 2) return '';
     const a = pts[pts.length - 2], b = pts[pts.length - 1];
@@ -111,12 +122,12 @@
   }
 
   function playerMarkup(p) {
-    const body = p.id === 'C'
+    const body = p.id === CENTER
       ? `<rect class="body" x="${-R0}" y="${-R0}" width="${2 * R0}" height="${2 * R0}" rx=".15"/>`
       : `<circle class="body" r="${R0}"/>`;
     return `<g class="pl ${p.group}" data-pid="${p.id}">` +
       '<circle class="hit" r="2.1" fill="#000" fill-opacity="0"/>' +
-      `<circle class="ring" r="${R0 + 0.7}" fill="none" stroke="#ffd60a" stroke-width=".35"/>` +
+      `<circle class="ring" r="${R0 + 0.7}" fill="none" stroke="${C('ring')}" stroke-width=".35"/>` +
       body +
       `<text class="lbl" dy=".37em" text-anchor="middle" font-size="${p.id.length > 1 ? 0.78 : 1.15}">${p.id}</text></g>`;
   }
@@ -137,7 +148,7 @@
     return (play.unblocked || []).map(u => {
       const d = play.defense[u.id];
       return `<g class="unbl${u.read ? ' read' : ''}" data-uid="${u.id}" transform="translate(${SX(d.x)} ${SY(d.y)})">` +
-        '<path d="M1.1 -1.9 l.9 .9 M2 -1.9 l-.9 .9" stroke="#ff6b6b" stroke-width=".28" stroke-linecap="round"/>' +
+        `<path d="M1.1 -1.9 l.9 .9 M2 -1.9 l-.9 .9" stroke="${C('target-then')}" stroke-width=".28" stroke-linecap="round"/>` +
         `<text y="2.4" text-anchor="middle" font-size=".8">${tt(u.note)}</text></g>`;
     }).join('');
   }
@@ -223,7 +234,7 @@
         s += '</g>';
       }
       s += '<g class="players">' + ids.map(id => playerMarkup(play.players[id])).join('') + '</g>';
-      s += '<ellipse class="ball" rx=".5" ry=".32" fill="#8a4b1c" stroke="#fff" stroke-width=".08"/>';
+      s += `<ellipse class="ball" rx=".5" ry=".32" fill="${C('ball')}" stroke="${C('ball-stroke')}" stroke-width=".08"/>`;
       s += '<g class="overlay"></g>';
       s += '<g class="def-top">' + (play.defOrder || []).map(id => defLabelMarkup(play.defense[id])).join('') + '</g></svg>';
       this.el.innerHTML = s;
@@ -481,13 +492,13 @@
 
     /* Ball: on the spot, snapped to the QB, then carried by whoever holds it.
      * Keyframes { t, who, t0? }: the ball flies from the previous holder between t0 and t
-     * (the snap always flies from the C). */
+     * (the snap always flies from the center). */
     ballAt(phase, u) {
       const kf = this.data.ball;
       if (phase === 'return') return lerp(this.ballAt('play', 1), BALL_SPOT, u);
       if (phase !== 'play' || !kf) return BALL_SPOT;
       const at = who => {
-        if (who === 'C') return BALL_SPOT;
+        if (who === CENTER) return BALL_SPOT;
         const p = this.posAt(who, 'play', u);
         return { x: p.x + 0.8, y: p.y + 0.2 };
       };
@@ -495,7 +506,7 @@
       while (i + 1 < kf.length && kf[i + 1].t <= u) i++;
       const cur = kf[i], nxt = kf[i + 1];
       if (nxt) {
-        const t0 = nxt.t0 !== undefined ? nxt.t0 : cur.who === 'C' ? cur.t : null;
+        const t0 = nxt.t0 !== undefined ? nxt.t0 : cur.who === CENTER ? cur.t : null;
         if (t0 !== null && u >= t0) return lerp(at(cur.who), at(nxt.who), (u - t0) / (nxt.t - t0));
       }
       return at(cur.who);
@@ -576,7 +587,7 @@
   Field.cropView = cropView;
   // Field.ringMarkup: hollow ring (quiz taps), the letter under it stays readable.
   Field.ringMarkup = (x, y, cls, r) => `<circle class="mk-ring ${cls || ''}" cx="${SX(x)}" cy="${SY(y)}" r="${r2(r)}"/>`;
-  Field.isLine = id => ['LT', 'LG', 'C', 'RG', 'RT'].includes(id);
+  Field.isLine = id => LINEMEN.includes(id);
 
   PB.Field = Field;
 })(window.PB = window.PB || {});

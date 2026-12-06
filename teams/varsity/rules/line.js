@@ -1,4 +1,4 @@
-/* Blocking: offensive line jobs by SLOT (rules in js/data/ol-rules.js) + "who do I block" targets.
+/* Blocking: offensive line jobs by SLOT (rules in teams/varsity/data/ol-rules.js) + "who do I block" targets.
  * Runs after the concept rule (engine.buildPlay calls PB.engine.blocking). Order:
  *   1. defenders left alone on purpose (leave / read) and the lead blocker's man (lead);
  *   2. every block of a back / receiver / TE gets the nearest defender (data/defense.js) as target,

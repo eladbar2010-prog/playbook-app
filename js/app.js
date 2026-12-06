@@ -8,24 +8,21 @@
   const U = PB.util;
   const $ = U.$, esc = U.esc;
 
-  const POSITIONS = ['QB', 'T', 'F', 'X', 'Y', 'Z', 'H', 'LT', 'LG', 'C', 'RG', 'RT'];
-  const PERSONNEL_ORDER = ['White', 'Gold', 'Green', 'Black'];
+  const TEAM = PB.team;
+  const POSITIONS = TEAM.positions;             // "My position" list
+  const PERSONNEL_ORDER = TEAM.personnelOrder;  // home filter chips
   const SCREENS = ['home', 'play', 'quiz', 'glossary'];
-
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
-  };
+  const store = PB.store;                       // localStorage with the team's key prefix (js/team.js)
 
   const state = {
     screen: 'home',
-    myPos: store.get('pb.myPos', ''),
+    myPos: store.get('myPos', ''),
     filter: 'All',
     playId: null,
     tapped: null,     // player tapped on the field (overrides My position)
     navDepth: 0,      // in-app pages pushed on top of the history, so Back can use history.back()
     fullField: false, // a lineman chose the full field instead of the box view
-    showDef: store.get('pb.showDef', '1') === '1'
+    showDef: store.get('showDef', '1') === '1'
   };
   if (!POSITIONS.includes(state.myPos)) state.myPos = '';
 
@@ -72,7 +69,7 @@
     fillPosSelect();
     $('#sel-pos').addEventListener('change', e => {
       state.myPos = e.target.value;
-      store.set('pb.myPos', state.myPos);
+      store.set('myPos', state.myPos);
       if (state.screen === 'play') { state.tapped = null; applyPlayFocus(); }
     });
     $('#btn-lang').addEventListener('click', () => PB.i18n.setLang(PB.i18n.lang === 'he' ? 'en' : 'he'));
@@ -216,7 +213,7 @@
     $('#btn-view').addEventListener('click', () => { state.fullField = !state.fullField; applyPlayFocus(); });
     $('#btn-def').addEventListener('click', () => {
       state.showDef = !state.showDef;
-      store.set('pb.showDef', state.showDef ? '1' : '0');
+      store.set('showDef', state.showDef ? '1' : '0');
       const play = byId(state.playId);
       if (play && !play.error) renderPlayField(play);
     });
@@ -251,6 +248,7 @@
   }
 
   // ---- Boot --------------------------------------------------------------------
+  $('#btn-lang').hidden = PB.i18n.languages.length < 2; // a one-language team has no switch
   PB.i18n.apply();
   initHeader();
   initHome();

@@ -39,7 +39,7 @@
       const persName = form.personnel.includes(play.personnel) ? play.personnel : form.personnel[0];
       const pers = D.personnel[persName].players;
       if (parts.motion && !pers.includes(parts.motion.player)) parts.motion = null;
-      if (parts.near && !pers.includes('F')) parts.near = false;
+      if (parts.near && !pers.includes(E.nearPlayer())) parts.near = false;
       const call = E.composeCall(parts);
       if (seen.has(call)) return;
       seen.add(call);
@@ -49,7 +49,7 @@
       } catch (e) { /* that combination can't be built (e.g. no F for a 3x run) */ }
     };
 
-    tryAdd('mirror', Object.assign(base(), { side: c.side === 'RT' ? 'LT' : 'RT' }));
+    tryAdd('mirror', Object.assign(base(), { side: E.mirrorSide(c.side) }));
     Object.keys(D.concepts).filter(k => k !== c.concept).forEach(k =>
       (D.concepts[k].sampleNumbers || []).forEach(n => tryAdd('concept', Object.assign(base(), { concept: k, number: n }))));
     Object.keys(D.formations).filter(f => f !== c.formation).forEach(f =>

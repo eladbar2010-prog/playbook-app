@@ -6,7 +6,7 @@
   'use strict';
   const $ = s => document.querySelector(s);
   const root = document.documentElement;
-  const IOS_KEY = 'pb.iosHintOff';
+  const IOS_KEY = 'iosHintOff'; // PB.store adds the team's prefix
 
   // ---- Standalone (installed) -----------------------------------------------------------
   const standalone = () => (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
@@ -28,7 +28,7 @@
     const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     return ios && /safari/i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua);
   }
-  const iosOff = () => { try { return localStorage.getItem(IOS_KEY) === '1'; } catch (e) { return false; } };
+  const iosOff = () => PB.store.get(IOS_KEY, '') === '1';
 
   function refresh() {
     const btn = $('#btn-install'), card = $('#ios-install');
@@ -44,7 +44,7 @@
       deferred.userChoice.finally(() => { deferred = null; refresh(); });
     });
     if (card) card.querySelector('[data-act="ios-close"]').addEventListener('click', () => {
-      try { localStorage.setItem(IOS_KEY, '1'); } catch (e) { /* ignore */ }
+      PB.store.set(IOS_KEY, '1');
       refresh();
     });
     if (window.matchMedia) {

@@ -26,11 +26,15 @@
       RG: { x: 2,  y: -1 },
       RT: { x: 4,  y: -1 }
     },
-    QB: { x: 0, y: -4 },
-    T:  { x: 0, y: -7 },
-    // The "F spot" beside the QB. |x| only. Without NEAR it is on the side OPPOSITE the
-    // formation strength (the RT/LT side); with NEAR it is on the strength side.
-    F:  { x: 2, y: -4.5 }
+    // Backs with a fixed spot. always = on the field in every play (the QB); the others only
+    // when their personnel has them.
+    backs: {
+      QB: { x: 0, y: -4, always: true },
+      T:  { x: 0, y: -7 }
+    },
+    // The "F spot" beside the QB (id = the back who stands there). |x| only. Without NEAR it is
+    // on the side OPPOSITE the formation strength (the RT/LT side); with NEAR on the strength side.
+    fSpot: { id: 'F', x: 2, y: -4.5 }
   };
 
   /* Formations (RT version).
