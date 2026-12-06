@@ -22,7 +22,8 @@
 <body>
   <header class="topbar">
     <button id="btn-back" class="btn ghost" type="button" hidden data-i18n="nav.back"></button>
-    <h1 class="app-title" data-i18n="app.title"></h1>
+    <!-- Narrow screens with Back shown use the short title (css/styles.css). -->
+    <h1 class="app-title"><span class="title-long" data-i18n="app.title"></span><span class="title-short" data-i18n="app.titleShort"></span></h1>
     <label class="pos-select">
       <span class="pos-label" data-i18n="pos.label"></span>
       <select id="sel-pos"></select>

@@ -57,6 +57,17 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   font: inherit; font-weight: 700; font-size: 1rem;
 }
 .lang-btn { font-size: .9rem; }
+/* Short title only on narrow screens when Back takes room (the full one fits everywhere else). */
+.app-title .title-short { display: none; }
+@media (max-width: 440px) {
+  #btn-back:not([hidden]) + .app-title .title-long { display: none; }
+  #btn-back:not([hidden]) + .app-title .title-short { display: inline; }
+}
+@media (max-width: 400px) {
+  .topbar { gap: 6px; padding-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right)); }
+  .topbar .btn.ghost { padding: 0 9px; }
+  .app-title { font-size: 1rem; }
+}
 
 /* ---- Home ---- */
 .filters { display: flex; gap: 8px; overflow-x: auto; padding: 12px; scrollbar-width: none; }

@@ -10,6 +10,7 @@
     en: {
       // UI (this team's look)
       'app.title': '🏈 Flag',
+      'app.titleShort': '🏈 Flag',
       'team.name': 'JV Flag',
       'home.quiz': '🎯 Quiz',
       'home.glossary': '📖 Words',
@@ -76,6 +77,7 @@
     },
     he: {
       'app.title': '🏈 פלאג',
+      'app.titleShort': '🏈 פלאג',
       'team.name': 'פלאג JV',
       'home.quiz': '🎯 חידון',
       'home.glossary': '📖 מילים',

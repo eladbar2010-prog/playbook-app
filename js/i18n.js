@@ -12,6 +12,7 @@
   const STRINGS = {
     en: {
       'app.title': 'Playbook Trainer',
+      'app.titleShort': 'Playbook',
       'nav.back': '‹ Back',
       // Profile: entry (name → team code), profile page, home greeting
       'entry.name.q': "What's your name?",
@@ -180,6 +181,7 @@
 
     he: {
       'app.title': 'מאמן פלייבוק',
+      'app.titleShort': 'פלייבוק',
       'nav.back': '‹ חזרה',
       'entry.name.q': 'איך קוראים לך?',
       'entry.name.ph': 'שם פרטי',
