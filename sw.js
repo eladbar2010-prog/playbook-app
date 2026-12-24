@@ -7,7 +7,7 @@
  * query (?team=jv) get the same cached index.html.
  */
 'use strict';
-const CACHE_VERSION = 'v9';
+const CACHE_VERSION = 'v10';
 const CACHE = 'playbook-' + CACHE_VERSION;
 const FILES = [
   './',

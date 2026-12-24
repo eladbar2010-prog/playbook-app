@@ -1,7 +1,8 @@
 /* JV play builder (config builder: 'routes'). A play = formation + one route per player + a defense.
  *   offense: every route from data/routes.js, drawn from the player's spot ('in' = toward the middle,
  *            'out' = toward the sideline, or the play's left / right). Q drops to 6.5 yards
- *            (SHORTY: Q on the line, side snap, quick throw). S snaps, then runs his route.
+ *            (SHORTY: Q on the line, side snap, quick throw; a play's qbRoute replaces the drop).
+ *            The ball goes to the Q, or down the play's `pitches` chain. S snaps, then runs his route.
  *   defense: data/defense.js, everyone `depth` yards off the ball. MAN = fixed man; zone = the first
  *            receiver who enters the zone (from the routes' timing), else he keeps dropping; R rushes the QB.
  *            play.cover[def] = offensive id or null, play.coverKind[def] = 'man' | 'zone' | 'rush'.
@@ -34,7 +35,7 @@
     if (!def) throw new Error('unknown route ' + spec.r);
     const own = sgn(p.x) || 1;
     const s = spec.dir ? (spec.dir === 'left' ? -1 : 1) : def.side === 'in' ? -own : own;
-    const at = q => pt(p.x + s * q.dx, p.y + q.dy);
+    const at = q => pt(p.x + s * q.dx, p.y + q.dy, q.t);
     const pts = [pt(p.x, p.y)].concat(def.pts.map(at));
     const out = { pts, kind: def.kind || 'route', side: s };
     if (def.branches) {
@@ -82,11 +83,14 @@
         play.handoff = { id, t: path.pts[shape.handoff].t };
       }
     });
-    K.setPath(play, T.qb, 'route', [pt(q.x, q.y), qEnd], TM.snap, TM.qbDrop);
+    const qPts = entry.qbRoute ? routeShape(q, specOf(entry.qbRoute)).pts : [pt(q.x, q.y), qEnd];
+    K.setPath(play, T.qb, 'route', qPts, TM.snap, TM.qbDrop);
     K.assign(play, T.qb, entry.qb || 'qb.drop', null, 'qb');
-    play.pre[T.center] = { key: 'asg.snap', params: null };
-    play.qbEnd = qEnd;
-    play.ball = [{ t: 0, who: T.center }, { t: TM.snap, who: T.qb }];
+    play.pre[T.center] = { key: entry.snap || 'asg.snap', params: null };
+    play.qbEnd = qPts[qPts.length - 1];
+    play.ball = [{ t: 0, who: T.center }].concat(entry.pitches
+      ? entry.pitches.map((b, i) => ({ t: b.t, t0: i ? b.t - 0.05 : TM.snap, who: b.to }))
+      : [{ t: TM.snap, who: T.qb }]);
     if (play.handoff) play.ball.push({ t: play.handoff.t, t0: play.handoff.t - 0.05, who: play.handoff.id });
   }
 

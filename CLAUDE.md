@@ -57,6 +57,7 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - `teams/jv/` — the JV team (5v5 flag, ages 10–14, `?team=jv`): Q, S (snapper), X, Y, Z vs C, C (ids CL / CR), SS, FS, R.
   No linemen, no box view, no blocking. `data/` = formations, routes (shapes in yards, `routeQuiz`, timing), defense
   (MAN / 2-2 / HETS: alignment 7 yd, zones as ellipses), calls (one route per player), strings, glossary;
+  Trick plays (YOGI): `pitches` (ball chain), `qbRoute`, `snap` in calls.js + `t` on route points (who meets when).
   `rules/build.js` = builder `routes` (`PB.engine.builders.routes`: build, variants, routeChoices). Zone coverage =
   the first receiver whose route enters the zone (computed from the route geometry), else keep dropping.
   Own look in `theme.css` + `theme.vars`; own `manifest.json` (start_url `../../?team=jv`). No team switcher in the UI.

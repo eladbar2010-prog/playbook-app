@@ -11,7 +11,9 @@
     DEFAULT: { players: { X: { x: -10, y: 0 }, S: { x: 0, y: 0 }, Y: { x: 5, y: 0 }, Z: { x: 10, y: 0 }, Q: { x: 0, y: -5 } } },
     PINNUY:  { players: { X: { x: -10, y: 0 }, Y: { x: -5, y: 0 }, S: { x: 0, y: 0 }, Z: { x: 10, y: 0 }, Q: { x: 0, y: -5 } } },
     // Q on the line as a slot, gets a side snap; Y in the backfield.
-    SHORTY:  { players: { X: { x: -10, y: 0 }, S: { x: 0, y: 0 }, Q: { x: 3, y: 0 }, Z: { x: 10, y: 0 }, Y: { x: 1, y: -4 } } }
+    SHORTY:  { players: { X: { x: -10, y: 0 }, S: { x: 0, y: 0 }, Q: { x: 3, y: 0 }, Z: { x: 10, y: 0 }, Y: { x: 1, y: -4 } } },
+    // Everyone on the line; Q is the wide man on the left and loops back for the last pitch.
+    YOGI:    { players: { Q: { x: -10, y: 0 }, X: { x: -5, y: 0 }, S: { x: 0, y: 0 }, Y: { x: 5, y: 0 }, Z: { x: 10, y: 0 } } }
   };
 
   // Q: where he sets up after the drop (5–7 yards; never less than 5). SHORTY: quick throw from the line.
