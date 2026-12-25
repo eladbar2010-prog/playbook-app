@@ -53,19 +53,19 @@
 
     // Look: every color of the app is one of these CSS variables (css/styles.css uses them).
     theme: {
-      color: '#0b1a36',              // browser bar (meta theme-color)
+      color: '#0b1220',              // browser bar (meta theme-color)
       vars: {
-        '--bg': '#0b1a36', '--surface': '#142850', '--surface-2': '#1b3364', '--border': '#2b4579',
-        '--text': '#f3f4f7', '--muted': '#a9b8d6', '--accent': '#ffd60a', '--on-accent': '#111',
+        '--bg': '#0b1220', '--surface': '#141d30', '--surface-2': '#1e2a44', '--border': '#26345a',
+        '--text': '#e9eef6', '--muted': '#95a3bb', '--accent': '#ffd60a', '--on-accent': '#111',
         '--good': '#22c55e', '--bad': '#ef4444', '--good-bg': 'rgba(34, 197, 94, .15)', '--bad-bg': 'rgba(239, 68, 68, .15)',
         '--radius': '14px',
-        '--header-bg': '#0b1a36', '--dot-border': 'rgba(255, 255, 255, .45)',
-        '--tool-bg': 'rgba(11, 26, 54, .8)', '--tool-border': 'rgba(255, 255, 255, .25)',
+        '--header-bg': '#0b1220', '--dot-border': 'rgba(255, 255, 255, .45)',
+        '--tool-bg': 'rgba(11, 18, 32, .8)', '--tool-border': 'rgba(255, 255, 255, .25)',
         '--term-active': 'rgba(255, 214, 10, .2)', '--backdrop': 'rgba(0, 0, 0, .55)',
         '--shadow': 'rgba(0, 0, 0, .5)', '--shadow-soft': 'rgba(0, 0, 0, .45)', '--ios-icon': '#4ea1ff',
         // Folder layout: selected tab, open rows, title band
-        '--tab-on': '#ffffff', '--on-tab': '#0b1a36', '--row': '#f7f7f9', '--on-row': '#0b1a36', '--row-line': '#dedfe5',
-        '--row-muted': '#6d6f7b', '--row-tag': '#ffe88a', '--band': '#35548f', '--on-band': '#ffffff',
+        '--tab-on': '#ffffff', '--on-tab': '#0b1220', '--row': '#f7f7f9', '--on-row': '#0b1220', '--row-line': '#dedfe5',
+        '--row-muted': '#6d6f7b', '--row-tag': '#ffe88a', '--band': '#2b3b63', '--on-band': '#ffffff',
         // Field: white, like the team's drawings
         '--field-bg': '#ffffff', '--field-stripe-1': '#ffffff', '--field-stripe-2': '#ffffff',
         '--field-line': '#a0a2a9', '--los': '#1f1fd6', '--ball': '#8a4b1c', '--ball-stroke': '#fff',
