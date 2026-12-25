@@ -1,5 +1,6 @@
 /* Screens, navigation and state.
- * Routes: #/ (home), #/play/<id>, #/quiz, #/glossary, #/profile (js/profile-ui.js)
+ * Routes: #/ (home), #/play/<id>, #/quiz, #/glossary, #/profile (js/profile-ui.js),
+ *         #/defense, #/defense/quiz (js/defense.js, js/defense-quiz.js; teams with a defense book)
  * The quiz lives in js/quiz/, the glossary in js/glossary.js.
  */
 (function (PB) {
@@ -11,7 +12,7 @@
   const TEAM = PB.team;
   const POSITIONS = TEAM.positions;             // "My position" list
   const PERSONNEL_ORDER = TEAM.personnelOrder;  // home filter chips
-  const SCREENS = ['home', 'play', 'quiz', 'glossary', 'profile'];
+  const SCREENS = ['home', 'play', 'quiz', 'glossary', 'profile', 'defense'];
   const store = PB.store;                       // localStorage with the team's key prefix (js/team.js)
 
   const state = {
@@ -61,6 +62,7 @@
     $('#btn-back').hidden = name === 'home';
     document.body.setAttribute('data-screen', name);
     if (name !== 'play' && playField) playField.stop();
+    if (name !== 'defense') PB.defense.leave();
     PB.glossary.close();
     window.scrollTo(0, 0);
     syncHeaderHeight();
@@ -132,6 +134,8 @@
       if (b) nav('#/play/' + b.getAttribute('data-id'));
     });
     $('#btn-quiz').addEventListener('click', () => nav('#/quiz'));
+    $('#btn-defense').hidden = !PB.defense.enabled;
+    $('#btn-defense').addEventListener('click', () => nav('#/defense'));
     $('#btn-glossary').addEventListener('click', () => nav('#/glossary'));
   }
 
@@ -285,6 +289,7 @@
     if (state.screen === 'home') { renderFilters(); renderList(); renderFun(); }
     if (state.screen === 'play') { const p = byId(state.playId); if (p) { renderPlayHead(p); if (!p.error) renderPlayField(p); else renderCard(p); } }
     if (state.screen === 'quiz') PB.quiz.render();
+    if (state.screen === 'defense') PB.defense.render();
     if (state.screen === 'glossary') PB.glossary.renderList();
     if (state.screen === 'profile') PB.profileUI.render();
   }
@@ -295,6 +300,7 @@
     const m = h.match(/^#\/play\/(.+)$/);
     if (m) showPlay(decodeURIComponent(m[1]));
     else if (h === '#/quiz') { showScreen('quiz'); PB.quiz.show(state.myPos); }
+    else if (PB.defense.enabled && /^#\/defense(\/quiz)?$/.test(h)) { showScreen('defense'); PB.defense.show(h === '#/defense/quiz'); }
     else if (h === '#/glossary') showGlossary();
     else if (h === '#/profile') { showScreen('profile'); PB.profileUI.show(); }
     else showHome();
@@ -310,6 +316,7 @@
   initPlay();
   PB.glossary.init();
   PB.quiz.init({ plays, nav });
+  PB.defense.init({ nav });
   PB.i18n.onChange(onLangChange);
   PB.profileUI.init(); // header button, greeting; no profile → entry screen
   window.addEventListener('hashchange', route);

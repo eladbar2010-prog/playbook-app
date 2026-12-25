@@ -280,6 +280,14 @@
     return play;
   }
 
-  PB.engine = { parseCall, composeCall, buildPlay, sideSign, mirrorSide, timePath, rules, kit: K, builders, builder,
+  // Only the formation (personnel + call words), without a concept: { players, order, strength }.
+  function formation(entry) {
+    const parsed = parseCall(entry.call), form = D.formations[parsed.formation];
+    const play = { parsed, personnel: entry.personnel };
+    placePlayers(play, form, D.personnel[entry.personnel]);
+    return play;
+  }
+
+  PB.engine = { formation, parseCall, composeCall, buildPlay, sideSign, mirrorSide, timePath, rules, kit: K, builders, builder,
     nearPlayer: () => D.base.fSpot.id }; // the back the "near" word moves
 })(window.PB = window.PB || {});

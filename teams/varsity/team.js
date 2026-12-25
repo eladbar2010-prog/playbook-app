@@ -71,15 +71,19 @@
         // Paths (also the legend) and quiz overlays
         '--path-route': '#ffffff', '--path-block': '#ffffff', '--path-carry': '#ff3b30',
         '--path-fake': '#c9d3e0', '--path-motion': '#ffd60a',
-        '--path-mine': '#ffd60a', '--path-correct': '#fff', '--mark': '#fff'
+        '--path-mine': '#ffd60a', '--path-correct': '#fff', '--mark': '#fff',
+        // Defense screen: zones and the defenders' paths
+        '--zone': 'rgba(11, 18, 32, .22)', '--zone-stroke': 'rgba(255, 255, 255, .35)', '--zone-hl': 'rgba(255, 214, 10, .3)',
+        '--def-path': '#ffffff'
       }
     },
 
     // Files, relative to this folder. data: before the shared scripts; rules: right after js/engine.js.
     files: {
       data: ['data/strings.js', 'data/formations.js', 'data/motions.js', 'data/concepts.js', 'data/calls.js',
-        'data/glossary.js', 'data/defense.js', 'data/ol-rules.js'],
-      rules: ['rules/run.js', 'rules/pass.js', 'rules/line.js']
+        'data/glossary.js', 'data/defense.js', 'data/ol-rules.js',
+        'data/defense-book.js', 'data/defense-strings.js'],
+      rules: ['rules/run.js', 'rules/pass.js', 'rules/line.js', 'rules/defense.js']
     }
   });
 })(window.PB = window.PB || {});

@@ -158,11 +158,18 @@
     return (play.zones || []).map(z =>
       `<ellipse class="zone" data-zone="${z.id}" cx="${SX(z.x)}" cy="${SY(z.y)}" rx="${r2(z.rx)}" ry="${r2(z.ry)}"/>`).join('');
   }
+  // Arrowhead at the end of a defender's path (path.end = 'arrow').
+  function defArrow(id, pts) {
+    const b = pts[pts.length - 1], a = pts[pts.length - 2] || b;
+    const deg = r2(Math.atan2(SY(b.y) - SY(a.y), SX(b.x) - SX(a.x)) * 180 / Math.PI);
+    return `<polygon class="dhead" data-dfor="${id}" points="0.5,0 -0.6,0.55 -0.6,-0.55" transform="translate(${SX(b.x)} ${SY(b.y)}) rotate(${deg})"/>`;
+  }
   // Defenders' movement (play.defPaths): thin dashed line, shown for the focused defender.
   function defPathsMarkup(play) {
     return Object.keys(play.defPaths || {}).map(id => {
       const pts = play.defPaths[id].pts.map(p => `${SX(p.x)},${SY(p.y)}`).join(' ');
-      return `<polyline class="dpath" data-dfor="${id}" points="${pts}" fill="none"/>`;
+      const line = `<polyline class="dpath" data-dfor="${id}" points="${pts}" fill="none"/>`;
+      return play.defPaths[id].end === 'arrow' ? line + defArrow(id, play.defPaths[id].pts) : line;
     }).join('');
   }
 
@@ -201,7 +208,7 @@
 
   // ---- Field component ---------------------------------------------------------
   class Field {
-    /* opts.onTap(playerId|null): tap on a player / background.
+    /* opts.onTap(playerId|null): tap on a player / background (opts.tapDefense: defenders too).
      * opts.onPoint(x, y): tap anywhere, in yards (takes priority over onTap). */
     constructor(el, opts) {
       opts = opts || {};
@@ -222,7 +229,7 @@
         if (!this.onTap) return;
         const g = e.target.closest ? e.target.closest('[data-pid]') : null;
         // Teams that pick defenders as "my position" (config field.tapDefense) can tap them too.
-        const dg = !g && FIELD.tapDefense && e.target.closest ? e.target.closest('[data-did]') : null;
+        const dg = !g && (FIELD.tapDefense || opts.tapDefense) && e.target.closest ? e.target.closest('[data-did]') : null;
         this.onTap(g ? g.getAttribute('data-pid') : dg ? dg.getAttribute('data-did') : null);
       });
       // Turning the phone: new crop + player sizes. A removed field unhooks itself.

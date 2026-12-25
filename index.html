@@ -52,6 +52,7 @@
       <div class="home-actions">
         <button id="btn-quiz" class="btn primary" type="button" data-i18n="home.quiz"></button>
         <button id="btn-glossary" class="btn" type="button" data-i18n="home.glossary"></button>
+        <button id="btn-defense" class="btn wide-btn" type="button" data-i18n="home.defense" hidden></button>
         <button id="btn-install" class="btn install-btn browser-only" type="button" data-i18n="pwa.install" hidden></button>
       </div>
       <h2 class="section-title" data-i18n="home.plays"></h2>
@@ -94,6 +95,11 @@
     <!-- Quiz (rendered by js/quiz/quiz.js) -->
     <section id="screen-quiz" class="screen" hidden>
       <div id="quiz-root"></div>
+    </section>
+
+    <!-- Defense book: calls against formations + its quiz (js/defense.js, js/defense-quiz.js) -->
+    <section id="screen-defense" class="screen" hidden>
+      <div id="defense-root"></div>
     </section>
 
     <!-- Profile (js/profile-ui.js) -->
@@ -142,6 +148,8 @@
   <script src="js/quiz/q-who.js"></script>
   <script src="js/quiz/q-route.js"></script>
   <script src="js/quiz/q-cover.js"></script>
+  <script src="js/defense.js"></script>
+  <script src="js/defense-quiz.js"></script>
   <script src="js/profile-ui.js"></script>
   <script src="js/app.js"></script>
   <script src="js/pwa.js"></script>

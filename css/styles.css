@@ -495,3 +495,38 @@ body.entry-open > .topbar, body.entry-open > main { display: none; }
 .pf-team b { font-size: 1.1rem; }
 .pf-logout { background: transparent; border: 2px solid var(--bad); color: var(--bad); }
 .pf-note { margin: -6px 0 0; color: var(--muted); font-size: .9rem; text-align: center; }
+
+/* ---- Defense book (js/defense.js, js/defense-quiz.js): only teams with a defense book ---- */
+.home-actions .wide-btn { grid-column: 1 / -1; }
+body[data-screen="defense"] .pos-select { display: none; }
+.dfb-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 10px 12px 8px; }
+#dfb-call { grid-column: 1 / -1; }
+.dfb-top select {
+  min-height: 48px; min-width: 0; padding: 0 10px; border-radius: 12px; border: 1px solid var(--border);
+  background: var(--surface-2); color: var(--text); font: inherit; font-weight: 800;
+}
+.dfb-looks { padding: 0; align-items: center; }
+.dfb-looks .chip { padding: 0 12px; }
+.dfb-flip { border-color: var(--border); }
+.dfb-info { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0 12px 8px; color: var(--muted); font-size: .9rem; }
+.dfb-info b { color: var(--accent); }
+.dfb-controls { grid-template-columns: 1fr 1.6fr; }
+.dfb-card .main + .main { margin-top: 8px; }
+.dfb-h { color: var(--accent); }
+.dfb-field .defense .df { pointer-events: auto; cursor: pointer; }
+.dfb-field .pl { cursor: default; }
+/* Every defender's path is shown, faint; mine stands out. */
+#defense-root .dpath { display: inline; opacity: .6; }
+#defense-root .dhead { fill: var(--def-path); opacity: .6; }
+#defense-root .focus-def .dpath:not(.hl), #defense-root .focus-def .dhead:not(.hl) { opacity: .22; }
+#defense-root .dpath.hl { opacity: 1; stroke: var(--accent); stroke-width: .42; }
+#defense-root .dhead.hl { opacity: 1; fill: var(--accent); }
+.dfb-head { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.25; }
+.dfb-head .call-text { max-width: 100%; font-size: .92rem; }
+@media (max-width: 400px) { .dfb-head .call-text { font-size: .8rem; letter-spacing: 0; } }
+.dfb-vs { color: var(--accent); font-weight: 800; font-size: .92rem; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .dfb-controls { grid-template-columns: 1fr; }
+  body[data-dq="question"] .topbar { display: none; }
+  body[data-dq="question"] .qz { height: 100vh; height: 100dvh; padding-top: max(4px, env(safe-area-inset-top)); }
+}
