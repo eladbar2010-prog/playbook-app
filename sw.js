@@ -7,7 +7,7 @@
  * query (?team=jv) get the same cached index.html.
  */
 'use strict';
-const CACHE_VERSION = 'v10';
+const CACHE_VERSION = 'v11';
 const CACHE = 'playbook-' + CACHE_VERSION;
 const FILES = [
   './',
@@ -34,6 +34,8 @@ const FILES = [
   'js/quiz/q-who.js',
   'js/quiz/q-route.js',
   'js/quiz/q-cover.js',
+  'js/defense.js',
+  'js/defense-quiz.js',
   'js/profile.js',
   'js/profile-ui.js',
   'js/app.js',
@@ -49,9 +51,12 @@ const FILES = [
   'teams/varsity/data/glossary.js',
   'teams/varsity/data/defense.js',
   'teams/varsity/data/ol-rules.js',
+  'teams/varsity/data/defense-book.js',
+  'teams/varsity/data/defense-strings.js',
   'teams/varsity/rules/run.js',
   'teams/varsity/rules/pass.js',
   'teams/varsity/rules/line.js',
+  'teams/varsity/rules/defense.js',
   'teams/jv/team.js',
   'teams/jv/theme.css',
   'teams/jv/manifest.json',
