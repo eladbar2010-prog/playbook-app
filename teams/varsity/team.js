@@ -49,32 +49,37 @@
       }
     },
 
+    layout: 'folders',               // plays in rows that open; title band + white field on the play screen
+
     // Look: every color of the app is one of these CSS variables (css/styles.css uses them).
     theme: {
-      color: '#0b1220',              // browser bar (meta theme-color)
+      color: '#202028',              // browser bar (meta theme-color)
       vars: {
-        '--bg': '#0b1220', '--surface': '#141d30', '--surface-2': '#1e2a44', '--border': '#26345a',
-        '--text': '#e9eef6', '--muted': '#95a3bb', '--accent': '#ffd60a', '--on-accent': '#111',
+        '--bg': '#202028', '--surface': '#2c2c37', '--surface-2': '#33333e', '--border': '#43434f',
+        '--text': '#f3f4f7', '--muted': '#a5a7b4', '--accent': '#ffd60a', '--on-accent': '#111',
         '--good': '#22c55e', '--bad': '#ef4444', '--good-bg': 'rgba(34, 197, 94, .15)', '--bad-bg': 'rgba(239, 68, 68, .15)',
         '--radius': '14px',
-        '--header-bg': 'rgba(11, 18, 32, .96)', '--dot-border': 'rgba(255, 255, 255, .45)',
-        '--tool-bg': 'rgba(11, 18, 32, .72)', '--tool-border': 'rgba(255, 255, 255, .25)',
+        '--header-bg': '#202028', '--dot-border': 'rgba(255, 255, 255, .45)',
+        '--tool-bg': 'rgba(32, 32, 40, .8)', '--tool-border': 'rgba(255, 255, 255, .25)',
         '--term-active': 'rgba(255, 214, 10, .2)', '--backdrop': 'rgba(0, 0, 0, .55)',
         '--shadow': 'rgba(0, 0, 0, .5)', '--shadow-soft': 'rgba(0, 0, 0, .45)', '--ios-icon': '#4ea1ff',
-        // Field
-        '--field-bg': '#1c6630', '--field-stripe-1': '#309545', '--field-stripe-2': '#2c8a3e',
-        '--field-line': '#fff', '--los': '#2f7bff', '--ball': '#8a4b1c', '--ball-stroke': '#fff',
-        '--player': '#ffffff', '--player-line': '#d9e1ec', '--player-stroke': '#0b1220', '--player-label': '#0b1220',
-        '--ring': '#ffd60a',
-        '--def-body': '#f3f4f6', '--def-stroke': '#7f1d1d', '--def-label': '#7f1d1d', '--def-label-faint': '#e5e7eb',
-        '--target': '#ff3b30', '--target-then': '#ff6b6b', '--target-text': '#ff8a80', '--unblocked': '#ffd1d1',
+        // Folder layout: selected tab, open rows, title band
+        '--tab-on': '#ffffff', '--on-tab': '#17181d', '--row': '#f7f7f9', '--on-row': '#17181d', '--row-line': '#dedfe5',
+        '--row-muted': '#6d6f7b', '--row-tag': '#ffe88a', '--band': '#8a8a8f', '--on-band': '#ffffff',
+        // Field: white, like the team's drawings
+        '--field-bg': '#ffffff', '--field-stripe-1': '#ffffff', '--field-stripe-2': '#ffffff',
+        '--field-line': '#a0a2a9', '--los': '#1f1fd6', '--ball': '#8a4b1c', '--ball-stroke': '#fff',
+        '--player': '#ffffff', '--player-line': '#ffffff', '--player-stroke': '#111111', '--player-label': '#111111',
+        '--ring': '#ffc400',
+        '--def-body': '#ffffff', '--def-stroke': 'transparent', '--def-label': '#111111', '--def-label-faint': '#111111',
+        '--target': '#ff3b30', '--target-then': '#d92d20', '--target-text': '#ff8a80', '--unblocked': '#b42318',
         // Paths (also the legend) and quiz overlays
-        '--path-route': '#ffffff', '--path-block': '#ffffff', '--path-carry': '#ff3b30',
-        '--path-fake': '#c9d3e0', '--path-motion': '#ffd60a',
-        '--path-mine': '#ffd60a', '--path-correct': '#fff', '--mark': '#fff',
+        '--path-route': '#111111', '--path-block': '#111111', '--path-carry': '#e02020',
+        '--path-fake': '#6d6f7b', '--path-motion': '#1668d9',
+        '--path-mine': '#f07800', '--path-correct': '#111111', '--mark': '#111111',
         // Defense screen: zones and the defenders' paths
-        '--zone': 'rgba(11, 18, 32, .22)', '--zone-stroke': 'rgba(255, 255, 255, .35)', '--zone-hl': 'rgba(255, 214, 10, .3)',
-        '--def-path': '#ffffff'
+        '--zone': 'rgba(120, 120, 125, .28)', '--zone-stroke': 'transparent', '--zone-hl': 'rgba(255, 214, 10, .45)',
+        '--def-path': '#111111'
       }
     },
 

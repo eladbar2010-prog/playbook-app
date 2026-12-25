@@ -1,7 +1,8 @@
-/* Defense screen: a defensive call against an offensive formation, and the job of every defender.
- * Routes: #/defense (this screen), #/defense/quiz (js/defense-quiz.js).
- * Only for teams whose rules register PB.engine.defenseBook (calls, looks, positions, label, kind, isBox,
- * build(callId, lookId, side, opts)); nothing here names a team's calls or players.
+/* Defense tab: the covers, and one cover (alone or against an offensive play) with the job of every defender.
+ * Routes: #/defense (list), #/defense/<cover>, #/defense/<cover>/<play id>, #/defense/quiz (js/defense-quiz.js).
+ * Same look as the offense (js/folders.js, layout 'folders').
+ * Only for teams whose rules register PB.engine.defenseBook (calls, covers, looks, lookFor, positions,
+ * label, kind, isBox, build(callId, lookId, side, opts)); nothing here names a team's calls or players.
  */
 (function (PB) {
   'use strict';
@@ -11,7 +12,7 @@
   const store = PB.store;
   const SIDES = Object.keys((PB.team.call || {}).sides || {});
 
-  const st = { quiz: false, call: '', look: '', side: SIDES[0], pos: '', tapped: null, wide: false };
+  const st = { page: 'list', cover: '', call: '', playId: '', pos: '', tapped: null, wide: false, folds: [] };
   let nav = null, root = null, field = null;
 
   const label = id => BOOK.label(id);
@@ -30,28 +31,70 @@
   // What changes against this formation.
   const noteOf = play => (play.trips ? t(play.blitzOff ? 'dnote.stubbyBlitz' : 'dnote.stubby') : '');
 
-  const options = (list, cur) => list.map(([v, text]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(text)}</option>`).join('');
+  const coverOf = id => BOOK.covers.find(c => c.id === id);
+  const callOf = id => BOOK.calls.find(c => c.id === id);
+  const open = (cover, play) => '#/defense/' + encodeURIComponent(cover) + (play ? '/' + encodeURIComponent(play) : '');
 
-  function renderBook() {
+  // Offensive plays this defense can be drawn against ({ play, at: { look, side, trips } }), built on first use.
+  let offense = null;
+  function offensePlays(cover) {
+    offense = offense || PB.data.calls.map(entry => {
+      try { const play = PB.engine.buildPlay(entry); return { play, at: BOOK.lookFor(play) }; } catch (err) { return { at: null }; }
+    }).filter(o => o.at);
+    return cover.trips ? offense.filter(o => o.at.trips) : offense;
+  }
+  const chosen = () => offensePlays(coverOf(st.cover)).find(o => String(o.play.id) === st.playId) || null;
+
+  // ---- List: COVERAGE opens to the covers
+  function renderList() {
+    root.innerHTML =
+      `<div class="home-actions">
+        <label class="pos-select"><span class="pos-label">${esc(t('pos.short'))}</span>
+          <select id="dfb-pos" aria-label="${esc(t('pos.label'))}">${[''].concat(BOOK.positions).map(p =>
+            `<option value="${p}"${p === st.pos ? ' selected' : ''}>${esc(p ? label(p) : t('pos.none'))}</option>`).join('')}</select></label>
+        <button type="button" class="btn primary" data-go="#/defense/quiz">${esc(t('home.quiz'))}</button>
+        <button type="button" class="btn" data-go="#/glossary">${esc(t('home.glossaryShort'))}</button>
+      </div>
+      <ul class="call-list">` + PB.folders.markup([{
+        id: 'coverage', title: `<bdi>${esc(t('dfb.coverage'))}</bdi>`, count: String(BOOK.covers.length),
+        items: BOOK.covers.map(c => ({ id: open(c.id), num: '', text: c.text, tag: c.trips ? t('dfb.vsTrips') : '' }))
+      }], st.folds) + '</ul>';
+    $('#dfb-pos').addEventListener('change', e => { st.pos = e.target.value; store.set('defPos', st.pos); });
+  }
+
+  // ---- One cover, alone or against an offensive play
+  function pickers(cover, on) {
+    const groups = [];
+    offensePlays(cover).forEach(({ play }) => {
+      let g = groups.find(x => x.id === play.personnel);
+      if (!g) groups.push(g = { id: play.personnel, list: [] });
+      g.list.push(play);
+    });
+    const opt = (v, text, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(text)}</option>`;
+    const words = cover.trips || (on && on.at.trips) ? 'line' : 'words'; // no blitz against trips
+    const stunt = id => callOf(id)[words] || t('dfb.noStunt');
+    return `<div class="picks">
+      <label class="pick${on ? '' : ' add'}"><span>${esc(t('dfb.play'))}</span><b>${esc(on ? on.play.call : t('dfb.addPlay'))}</b><select data-pick="play" aria-label="${esc(t('dfb.play'))}">${opt('', t('dfb.addPlay'), !on)}${groups.map(g =>
+        `<optgroup label="${esc(t('pers.' + g.id))}">${g.list.map(p => opt(p.id, p.call, on && on.play === p)).join('')}</optgroup>`).join('')}</select></label>
+      <label class="pick"><span>${esc(t('dfb.stunt'))}</span><b>${esc(stunt(st.call))}</b><select data-pick="stunt" aria-label="${esc(t('dfb.stunt'))}"${cover.calls.length < 2 ? ' disabled' : ''}>${cover.calls.map(id => opt(id, stunt(id), id === st.call)).join('')}</select></label></div>`;
+  }
+
+  function renderPlay() {
+    const cover = coverOf(st.cover), on = chosen();
     root.innerHTML =
       `<div class="dfb">
-        <div class="dfb-top">
-          <select id="dfb-call" dir="ltr" aria-label="${esc(t('dfb.call'))}">${options(BOOK.calls.map(c => [c.id, c.text]), st.call)}</select>
-          <select id="dfb-pos" aria-label="${esc(t('dfb.pos'))}">${options([['', t('dfb.none')]].concat(BOOK.positions.map(p => [p, label(p)])), st.pos)}</select>
-        <div class="filters dfb-looks" role="toolbar" aria-label="${esc(t('dfb.look'))}"></div>
-        </div>
-        <p class="dfb-info"></p>
+        <div class="play-head"><bdi class="call-text">${PB.glossary.linkCall(cover.text)}</bdi>${on ? ` <bdi class="call-text">vs. ${PB.glossary.linkCall(on.play.call)}</bdi>` : ''}</div>
+        ${pickers(cover, on)}
         <div class="play-body">
-          <div class="field-wrap">
-            <div class="field dfb-field"></div>
-            <div class="field-tools"><button class="btn tool" type="button" data-d="view"></button></div>
-          </div>
+          <div class="field-wrap"><div class="field dfb-field"></div></div>
           <div class="side-panel">
-            <div class="controls dfb-controls">
-              <button class="btn" type="button" data-d="play">${esc(t('play.play'))}</button>
-              <button class="btn primary" type="button" data-d="quiz">${esc(t('dfb.quiz'))}</button>
-            </div>
+            <p class="dfb-info"></p>
             <div class="card dfb-card" aria-live="polite"></div>
+            <div class="play-btns">
+              <button class="btn primary" type="button" data-d="play">${esc(t('play.play'))}</button>
+              <button class="btn" type="button" data-d="view"></button>
+              ${on ? `<button class="btn" type="button" data-d="clear">${esc(t('dfb.removePlay'))}</button>` : ''}
+            </div>
           </div>
         </div>
       </div>`;
@@ -63,21 +106,21 @@
         focus(true);
       }
     });
-    $('#dfb-call').addEventListener('change', e => { st.call = e.target.value; store.set('defCall', st.call); draw(); });
-    $('#dfb-pos').addEventListener('change', e => { st.pos = e.target.value; st.tapped = null; store.set('defPos', st.pos); focus(true); });
     draw();
   }
 
   function draw() {
-    st.play = BOOK.build(st.call, st.look, st.side);
-    root.querySelector('.dfb-looks').innerHTML =
-      `<button type="button" class="chip dfb-flip" data-d="flip" aria-label="${esc(t('dfb.flipAria'))}"><bdi>${esc(t('dfb.flip', { side: st.side }))}</bdi></button>` +
-      BOOK.looks.map(l => `<button type="button" class="chip${l.id === st.look ? ' active' : ''}" data-look="${l.id}" aria-pressed="${l.id === st.look}">${l.id}</button>`).join('');
-    const note = noteOf(st.play);
-    root.querySelector('.dfb-info').innerHTML =
-      `<span>${esc(t('dfb.strong', { side: t(st.play.strong > 0 ? 'dscreen.right' : 'dscreen.left') }))}</span>` +
-      (note ? `<b>${PB.glossary.linkText(note)}</b>` : '');
+    const cover = coverOf(st.cover), on = chosen();
+    st.play = on ? BOOK.build(st.call, on.at.look, on.at.side, { play: on.play }) : BOOK.build(st.call, cover.look, SIDES[0]);
+    const note = on && !cover.trips ? noteOf(st.play) : '';
+    root.querySelector('.dfb-info').innerHTML = note ? `<b>${PB.glossary.linkText(note)}</b>` : '';
     field.render(st.play, { defense: 'full', frame: frameOf(st.play), targets: false });
+    // No play on the field: only the defense, the line and the QB (receivers faint when he covers a man).
+    const QB = PB.team.qb;
+    if (!on) st.play.order.filter(id => id !== QB && !PB.Field.isLine(id)).forEach(id => {
+      const n = root.querySelector(`.pl[data-pid="${id}"]`);
+      if (n) n.classList.add(cover.man ? 'faint' : 'gone');
+    });
     focus(false);
   }
 
@@ -96,28 +139,44 @@
   }
 
   function onClick(e) {
-    if (st.quiz) return;
-    const look = e.target.closest('[data-look]');
-    if (look) { st.look = look.getAttribute('data-look'); store.set('defLook', st.look); draw(); return; }
+    if (st.page === 'quiz') return;
+    if (st.page === 'list') {
+      if (PB.folders.toggle(e, st.folds)) { store.set('defFolds', st.folds.join(',')); renderList(); return; }
+      const go = e.target.closest('[data-go], [data-id]');
+      if (go) nav(go.getAttribute('data-go') || go.getAttribute('data-id'));
+      return;
+    }
     const b = e.target.closest('[data-d]');
     if (!b) return;
     const a = b.getAttribute('data-d');
-    if (a === 'flip') { st.side = SIDES[(SIDES.indexOf(st.side) + 1) % SIDES.length]; draw(); }
-    else if (a === 'view') { st.wide = !st.wide; focus(true); }
+    if (a === 'view') { st.wide = !st.wide; focus(true); }
     else if (a === 'play') field.animate();
-    else if (a === 'quiz') nav('#/defense/quiz');
+    else location.replace(open(st.cover)); // clear
+  }
+  // Pickers. Another play replaces the page, so Back still returns to the list.
+  function onChange(e) {
+    const what = e.target.getAttribute('data-pick');
+    if (what === 'play') location.replace(open(st.cover, e.target.value));
+    else if (what === 'stunt') { st.call = e.target.value; render(); }
   }
 
   function render() {
     if (field) field.stop();
     field = null;
     document.body.setAttribute('data-dq', '');
-    if (st.quiz) PB.defenseQuiz.render(root); else renderBook();
+    if (st.page === 'quiz') PB.defenseQuiz.render(root); else if (st.page === 'play') renderPlay(); else renderList();
   }
-  function show(quiz) {
-    st.quiz = !!quiz;
-    st.tapped = null;
-    if (quiz) PB.defenseQuiz.show(st.pos);
+  // path: [] = the list, ['quiz'], [cover], [cover, id of an offensive play]
+  function show(path) {
+    const cover = path[0] !== 'quiz' && coverOf(path[0]);
+    st.page = path[0] === 'quiz' ? 'quiz' : cover ? 'play' : 'list';
+    if (st.page !== 'play' || path[0] !== st.cover) st.tapped = null;
+    if (cover) {
+      if (cover.id !== st.cover || cover.calls.indexOf(st.call) < 0) st.call = cover.calls[0];
+      st.cover = cover.id;
+      st.playId = path[1] || '';
+    }
+    if (st.page === 'quiz') PB.defenseQuiz.show(st.pos);
     render();
   }
 
@@ -125,11 +184,11 @@
     if (!BOOK) return;
     nav = api.nav;
     root = $('#defense-root');
-    const saved = (key, list, d) => { const v = store.get(key, d); return list.indexOf(v) >= 0 ? v : d; };
-    st.call = saved('defCall', BOOK.calls.map(c => c.id), BOOK.calls[0].id);
-    st.look = saved('defLook', BOOK.looks.map(l => l.id), BOOK.looks[0].id);
-    st.pos = saved('defPos', BOOK.positions, '');
+    const pos = store.get('defPos', '');
+    st.pos = BOOK.positions.indexOf(pos) >= 0 ? pos : '';
+    st.folds = store.get('defFolds', 'coverage').split(',').filter(Boolean);
     root.addEventListener('click', onClick);
+    root.addEventListener('change', onChange);
   }
 
   PB.defense = {

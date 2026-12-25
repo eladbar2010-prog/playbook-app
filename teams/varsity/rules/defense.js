@@ -9,7 +9,30 @@
   const E = PB.engine, K = E.kit;
   const byId = (list, id) => list.find(x => x.id === id);
 
-  /* opts.raw: ignore the trips rule (the quiz uses it for wrong answers). */
+  /* Offensive plays this defense has a drawing for: call -> { look, side }, or null (formations without one). */
+  function lookFor(play) {
+    const look = play.parsed && B.looks.find(l => l.id === play.parsed.formation && l.personnel === play.personnel);
+    return look && !play.parsed.near ? { look: look.id, side: play.parsed.side, trips: !!look.trips } : null;
+  }
+
+  /* The offensive play on top of this defense. Its blocks are written against the offense's own front, so each
+   * block moves with its target to the nearest defender here (drawing only). */
+  function withOffense(result, play) {
+    const D = result.defense, paths = {};
+    Object.keys(play.paths).forEach(id => {
+      const p = play.paths[id], a = play.assign[id] || {}, old = p.kind === 'block' && play.defense[a.then || a.target];
+      paths[id] = p;
+      if (!old) return;
+      const near = Object.values(D).reduce((b, d) => (K.dist(d, old) < K.dist(b, old) ? d : b));
+      const pts = p.pts.slice(), e = pts[pts.length - 1];
+      pts[pts.length - 1] = Object.assign({}, e, { x: e.x + near.x - old.x, y: e.y + near.y - old.y });
+      paths[id] = Object.assign({}, p, { pts });
+    });
+    return Object.assign(result, { players: play.players, order: play.order, paths, motion: play.motion, ball: play.ball, carrier: play.carrier, offense: play.call });
+  }
+
+  /* opts.raw: ignore the trips rule (the quiz uses it for wrong answers).
+   * opts.play: an offensive play (engine.buildPlay) to show against this defense; lookId / side = lookFor(play). */
   function build(callId, lookId, side, opts) {
     const call = byId(B.calls, callId), look = byId(B.looks, lookId);
     const form = E.formation({ personnel: look.personnel, call: look.id + ' ' + side });
@@ -77,11 +100,12 @@
       path(id, [K.pt(z.x * s, z.y)], 0, 0.6);
     };
     // Man: he goes to his man (for a back: up to the line, he comes to him).
+    // With a play on the field: to where his man is at the snap (after motion), never past the line.
     const man = (id, who, cushion) => {
-      const o = P[who], d = D[id];
+      const o = opts && opts.play ? opts.play.players[who] : P[who], d = D[id];
       const to = o.group === 'back' ? K.pt(d.x * 0.6, 1.8) : (() => {
         const L = K.dist(d, o), f = Math.max(0.15, (L - (cushion || 2.6)) / L);
-        return K.pt(d.x + (o.x - d.x) * f, d.y + (o.y - d.y) * f);
+        return K.pt(d.x + (o.x - d.x) * f, Math.max(1.2, d.y + (o.y - d.y) * f));
       })();
       path(id, [to], 0, 0.4);
     };
@@ -128,15 +152,16 @@
       pass('W', 'dp.stubbyW', null, false);
     }
 
-    return {
+    const result = {
       id: callId, call: call.text, look: look.id, side, strong: k, trips, cover, blitz, blitzOff: trips && !!call.blitz,
       players: P, order: form.order, paths: {}, assign: {}, pre: {}, motion: null, ball: null,
       defense: D, defOrder: B.order.slice(), unblocked: [], zones, defPaths: paths, jobs
     };
+    return opts && opts.play ? withOffense(result, opts.play) : result;
   }
 
   E.defenseBook = {
-    calls: B.calls, looks: B.looks, positions: B.order,
+    calls: B.calls, looks: B.looks, covers: B.covers, lookFor, positions: B.order,
     label: id => B.labels[id] || id,
     kind: id => B.kinds[id],
     isBox: id => B.box.indexOf(id) >= 0,

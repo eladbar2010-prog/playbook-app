@@ -1,6 +1,6 @@
 /* Screens, navigation and state.
  * Routes: #/ (home), #/play/<id>, #/quiz, #/glossary, #/profile (js/profile-ui.js),
- *         #/defense, #/defense/quiz (js/defense.js, js/defense-quiz.js; teams with a defense book)
+ *         #/defense, #/defense/<cover>/<play>, #/defense/quiz (js/defense.js, js/defense-quiz.js)
  * The quiz lives in js/quiz/, the glossary in js/glossary.js.
  */
 (function (PB) {
@@ -22,11 +22,15 @@
     playId: null,
     tapped: null,     // player tapped on the field (overrides My position)
     navDepth: 0,      // in-app pages pushed on top of the history, so Back can use history.back()
+    openFolds: store.get('openFolds', '').split(',').filter(Boolean), // folder list: open personnel groups
     fullField: false, // a lineman chose the full field instead of the box view
     showDef: store.get('showDef', '1') === '1',
     defense: null     // team with defenses to pick (config.defenses): the one shown in the play view
   };
   const DEFENSES = TEAM.defenses || null;
+  // config.layout 'folders': the plays are grouped in rows that open (js/folders.js), and every play screen is
+  // a title band, the field, "Play 1 of 11" and the job card.
+  const FOLDERS = TEAM.layout === 'folders';
   const FUN = TEAM.quiz && TEAM.quiz.gamify;
   if (DEFENSES) {
     const d = store.get('defense', DEFENSES[0]);
@@ -59,13 +63,23 @@
   function showScreen(name) {
     state.screen = name;
     SCREENS.forEach(s => { $('#screen-' + s).hidden = s !== name; });
-    $('#btn-back').hidden = name === 'home';
+    $('#btn-back').hidden = TABS || name === 'home';
+    if (name === 'home' || name === 'play' || name === 'quiz') setTab('#/'); else if (name === 'defense') setTab('#/defense');
     document.body.setAttribute('data-screen', name);
     if (name !== 'play' && playField) playField.stop();
     if (name !== 'defense') PB.defense.leave();
     PB.glossary.close();
     window.scrollTo(0, 0);
     syncHeaderHeight();
+  }
+
+  // Offense | Defense tabs (teams with a defense book). The other screens keep the last tab.
+  const TABS = FOLDERS && PB.defense.enabled;
+  function setTab(hash) {
+    document.querySelectorAll('[data-tab]').forEach(b => {
+      const on = b.getAttribute('data-tab') === hash;
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', on);
+    });
   }
 
   // The quiz sizes itself to the screen below the header.
@@ -90,6 +104,12 @@
     });
     $('#btn-lang').addEventListener('click', () => PB.i18n.setLang(PB.i18n.lang === 'he' ? 'en' : 'he'));
     $('#btn-profile').addEventListener('click', () => { if (state.screen !== 'profile') nav('#/profile'); });
+    $('#tabs').hidden = !TABS;
+    if (TABS) $('.app-title').hidden = true;
+    $('#tabs').addEventListener('click', e => {
+      const b = e.target.closest('[data-tab]');
+      if (b && location.hash !== b.getAttribute('data-tab')) nav(b.getAttribute('data-tab'));
+    });
     $('#btn-back').addEventListener('click', () => {
       if (state.navDepth > 0) { state.navDepth--; history.back(); } else location.replace('#/');
     });
@@ -97,10 +117,10 @@
   }
 
   // ---- Home ----------------------------------------------------------------------
-  const visiblePlays = () => (state.filter === 'All' ? plays : plays.filter(p => p.personnel === state.filter));
+  const visiblePlays = () => (FOLDERS ? plays.filter(p => p.personnel === (byId(state.playId) || plays[0]).personnel) : state.filter === 'All' ? plays : plays.filter(p => p.personnel === state.filter));
 
   function renderFilters() {
-    $('#filters').hidden = !PERSONNEL_ORDER.length; // a team without personnel groups has no filter
+    $('#filters').hidden = FOLDERS || !PERSONNEL_ORDER.length; // a team without personnel groups has no filter
     $('#filters').innerHTML = ['All'].concat(PERSONNEL_ORDER).map(k => {
       const p = PB.data.personnel && PB.data.personnel[k];
       const inner = p
@@ -110,7 +130,23 @@
     }).join('');
   }
 
+  function renderFolders() {
+    $('#call-list').innerHTML = PB.folders.markup(PERSONNEL_ORDER.map(k => {
+      const list = plays.filter(p => p.personnel === k), p = PB.data.personnel[k];
+      return { id: k, title: `<span class="fold-color" style="background:${p.color}"></span>${esc(t('pers.' + k))} <small>${p.code}</small>`,
+        count: t('home.count', { n: list.length }),
+        items: list.map(q => ({ id: q.id, num: q.extra ? '+' : q.id, text: q.call })) };
+    }), state.openFolds);
+  }
+
+  // Folder layout: the field is always tall enough for the safeties, also on runs.
+  function frameOf(play) {
+    const v = PB.Field.cropView(play);
+    return Object.assign(v, { minY: Math.min(v.minY, -8), maxY: Math.max(v.maxY, 13) });
+  }
+
   function renderList() {
+    if (FOLDERS) { renderFolders(); return; }
     const list = visiblePlays();
     $('#call-list').innerHTML = list.length ? list.map(p =>
       `<li><button type="button" class="call-card" data-id="${p.id}">` +
@@ -130,12 +166,11 @@
       renderFilters(); renderList();
     });
     $('#call-list').addEventListener('click', e => {
+      if (FOLDERS && PB.folders.toggle(e, state.openFolds)) { store.set('openFolds', state.openFolds.join(',')); renderList(); return; }
       const b = e.target.closest('[data-id]');
       if (b) nav('#/play/' + b.getAttribute('data-id'));
     });
     $('#btn-quiz').addEventListener('click', () => nav('#/quiz'));
-    $('#btn-defense').hidden = !PB.defense.enabled;
-    $('#btn-defense').addEventListener('click', () => nav('#/defense'));
     $('#btn-glossary').addEventListener('click', () => nav('#/glossary'));
   }
 
@@ -176,7 +211,7 @@
     const target = a && a.target && !/^ol\./.test(a.key)
       ? `<p class="target">${esc(t(a.then ? 'card.targetThen' : 'card.target', { def: a.target, lb: a.then }))}</p>` : '';
     card.innerHTML =
-      `<div class="card-title"><span class="badge">${esc(name)}</span>${esc(t('card.assignment'))}</div>` +
+      `<div class="card-title"><span class="badge">${esc(name)}</span>${esc(t(FOLDERS ? 'dfb.job' : 'card.assignment'))}</div>` +
       (pre ? `<p class="pre">${PB.glossary.linkText(t(pre.key, pre.params))}</p>` : '') +
       `<p class="main">${PB.glossary.linkText(U.asgText(a))}</p>` + target;
   }
@@ -194,12 +229,13 @@
     const bv = $('#btn-view');
     bv.hidden = !line || !!play.error;
     bv.textContent = t(state.fullField ? 'play.box' : 'play.full');
-    $('#btn-def').textContent = t(state.showDef ? 'play.defOn' : 'play.defOff');
+    $('#btn-def').textContent = t(FOLDERS ? (state.showDef ? 'play.defHide' : 'play.defShow') : state.showDef ? 'play.defOn' : 'play.defOff');
+    if (FOLDERS) { const l = visiblePlays(); $('#play-count').textContent = t('play.count', { n: l.indexOf(play) + 1, total: l.length }); }
     renderCard(play);
   }
 
   function renderPlayField(play) {
-    playField.render(play, { showPaths: true, defense: state.showDef ? 'auto' : 'off' });
+    playField.render(play, { showPaths: true, defense: state.showDef ? 'auto' : 'off', frame: FOLDERS ? frameOf(play) : null });
     applyPlayFocus(false);
   }
 
@@ -246,6 +282,7 @@
   }
 
   function initPlay() {
+    if (FOLDERS) PB.folders.arrangePlay();
     renderDefPick();
     $('#def-pick').addEventListener('click', e => {
       const b = e.target.closest('[data-def]');
@@ -300,7 +337,7 @@
     const m = h.match(/^#\/play\/(.+)$/);
     if (m) showPlay(decodeURIComponent(m[1]));
     else if (h === '#/quiz') { showScreen('quiz'); PB.quiz.show(state.myPos); }
-    else if (PB.defense.enabled && /^#\/defense(\/quiz)?$/.test(h)) { showScreen('defense'); PB.defense.show(h === '#/defense/quiz'); }
+    else if (PB.defense.enabled && /^#\/defense(\/|$)/.test(h)) { showScreen('defense'); PB.defense.show(h.split('/').slice(2).map(decodeURIComponent)); }
     else if (h === '#/glossary') showGlossary();
     else if (h === '#/profile') { showScreen('profile'); PB.profileUI.show(); }
     else showHome();
@@ -310,6 +347,7 @@
   $('#btn-lang').hidden = PB.i18n.languages.length < 2; // a one-language team has no switch
   // Legend: only the line kinds this team uses (config.legend), else all of them.
   if (TEAM.legend) document.querySelectorAll('[data-legend]').forEach(n => { n.hidden = TEAM.legend.indexOf(n.getAttribute('data-legend')) < 0; });
+  document.documentElement.setAttribute('data-layout', TEAM.layout || '');
   PB.i18n.apply();
   initHeader();
   initHome();

@@ -20,9 +20,19 @@
     gapX: { A: 1, B: 3, C: 5, D: 8 },       // D = outside the last man
 
     calls: [
+      // words = the stunt part of the call (stunt picker); line = without the blitz (against trips).
       { id: 'over-c3', text: 'OVER COVER 3', front: 'OVER', cover: 'C3' },
-      { id: 'over-tank-mike-c3', text: 'OVER TANK MIKE COVER 3', front: 'OVER', stunt: 'TANK', blitz: 'M', cover: 'C3' },
-      { id: 'over-twist-sam-c1', text: 'OVER TWIST STRONG SAM COVER 1', front: 'OVER', stunt: 'TWIST_STRONG', blitz: 'S', cover: 'C1' }
+      { id: 'over-tank-mike-c3', text: 'OVER TANK MIKE COVER 3', front: 'OVER', stunt: 'TANK', blitz: 'M', cover: 'C3', words: 'TANK MIKE', line: 'TANK' },
+      { id: 'over-twist-sam-c1', text: 'OVER TWIST STRONG SAM COVER 1', front: 'OVER', stunt: 'TWIST_STRONG', blitz: 'S', cover: 'C1',
+        words: 'TWIST STRONG SAM', line: 'TWIST STRONG' }
+    ],
+
+    /* The COVERAGE list. look: the formation when no offensive play is picked. calls: the calls the stunt picker offers (first = picked at the start; '' = no stunt).
+     * man: receivers stay visible (faint) when no offensive play is on the field. trips: only against trips. */
+    covers: [
+      { id: 'cover-1', text: 'COVER 1', look: 'WOLF', calls: ['over-twist-sam-c1'], man: true },
+      { id: 'cover-3', text: 'COVER 3', look: 'WOLF', calls: ['over-c3', 'over-tank-mike-c3'] },
+      { id: 'stubby', text: 'STUBBY', look: 'TRIPS', calls: ['over-c3', 'over-tank-mike-c3', 'over-twist-sam-c1'], man: true, trips: true }
     ],
 
     // Where the front lines up and which gap each lineman has. end+ / end- = the strong / weak side end.
