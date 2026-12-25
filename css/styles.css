@@ -497,36 +497,105 @@ body.entry-open > .topbar, body.entry-open > main { display: none; }
 .pf-note { margin: -6px 0 0; color: var(--muted); font-size: .9rem; text-align: center; }
 
 /* ---- Defense book (js/defense.js, js/defense-quiz.js): only teams with a defense book ---- */
-.home-actions .wide-btn { grid-column: 1 / -1; }
-body[data-screen="defense"] .pos-select { display: none; }
-.dfb-top { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; padding: 10px 12px 8px; }
-#dfb-call { grid-column: 1 / -1; }
-.dfb-top select {
-  min-height: 48px; min-width: 0; padding: 0 10px; border-radius: 12px; border: 1px solid var(--border);
-  background: var(--surface-2); color: var(--text); font: inherit; font-weight: 800;
-}
-.dfb-looks { padding: 0; align-items: center; }
-.dfb-looks .chip { padding: 0 12px; }
-.dfb-flip { border-color: var(--border); }
-.dfb-info { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0 12px 8px; color: var(--muted); font-size: .9rem; }
+.dfb-info { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0 4px; color: var(--muted); font-size: .9rem; }
 .dfb-info b { color: var(--accent); }
-.dfb-controls { grid-template-columns: 1fr 1.6fr; }
 .dfb-card .main + .main { margin-top: 8px; }
 .dfb-h { color: var(--accent); }
 .dfb-field .defense .df { pointer-events: auto; cursor: pointer; }
 .dfb-field .pl { cursor: default; }
 /* Every defender's path is shown, faint; mine stands out. */
-#defense-root .dpath { display: inline; opacity: .6; }
-#defense-root .dhead { fill: var(--def-path); opacity: .6; }
-#defense-root .focus-def .dpath:not(.hl), #defense-root .focus-def .dhead:not(.hl) { opacity: .22; }
-#defense-root .dpath.hl { opacity: 1; stroke: var(--accent); stroke-width: .42; }
-#defense-root .dhead.hl { opacity: 1; fill: var(--accent); }
+#defense-root .dpath { display: inline; opacity: .55; }
+#defense-root .dhead { fill: var(--def-path); opacity: .55; }
+#defense-root .focus-def .dpath:not(.hl), #defense-root .focus-def .dhead:not(.hl) { opacity: .3; }
+#defense-root .dpath.hl { opacity: 1; stroke-width: .42; }
+#defense-root .dhead.hl { opacity: 1; }
 .dfb-head { flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.25; }
 .dfb-head .call-text { max-width: 100%; font-size: .92rem; }
 @media (max-width: 400px) { .dfb-head .call-text { font-size: .8rem; letter-spacing: 0; } }
 .dfb-vs { color: var(--accent); font-weight: 800; font-size: .92rem; }
 @media (orientation: landscape) and (max-height: 560px) {
-  .dfb-controls { grid-template-columns: 1fr; }
   body[data-dq="question"] .topbar { display: none; }
   body[data-dq="question"] .qz { height: 100vh; height: 100dvh; padding-top: max(4px, env(safe-area-inset-top)); }
+}
+
+/* ---- Folder layout (config layout: 'folders'; js/folders.js) ---- */
+.tabs { flex: 1; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 12px; background: var(--surface-2); }
+.tabs button { min-height: 40px; border-radius: 9px; color: var(--muted); font-weight: 800; font-size: 1.05rem; touch-action: manipulation; }
+.tabs button.active { background: var(--tab-on); color: var(--on-tab); }
+[data-layout="folders"] .topbar { border-bottom: 0; }
+/* The language switch lives on the profile page. */
+[data-layout="folders"] body:not([data-screen="profile"]) .lang-btn { display: none; }
+[data-layout="folders"] body:not([data-screen="home"]) .topbar .pos-select { display: none; }
+[data-layout="folders"] .greet, [data-layout="folders"] #screen-home > .section-title { display: none; }
+[data-layout="folders"] .home-actions { grid-template-columns: 1fr 1fr 1fr; padding: 0 12px 12px; }
+[data-layout="folders"] .home-actions .btn { min-height: 46px; padding: 0 6px; font-size: .95rem; }
+[data-layout="folders"] .home-actions .pos-select {
+  display: flex; justify-content: center; gap: 2px; min-height: 46px; border-radius: 12px; background: var(--surface-2); color: var(--text); font-weight: 700; font-size: .95rem;
+}
+[data-layout="folders"] .home-actions .pos-label { display: inline; }
+[data-layout="folders"] .home-actions .pos-select select { min-width: 0; min-height: 46px; padding-inline: 2px; border: 0; background: transparent; font-weight: 800; }
+[data-layout="folders"] #screen-home .call-list, [data-layout="folders"] #defense-root > .call-list { display: block; padding: 0 0 24px; }
+.fold {
+  width: 100%; min-height: 62px; padding: 8px 16px; display: flex; align-items: center; gap: 12px;
+  border-top: 1px solid var(--border); font-weight: 800; font-size: 1.1rem; text-align: start; touch-action: manipulation;
+}
+.fold::before { content: "▶"; flex: none; width: 16px; color: var(--muted); font-size: .8rem; }
+[dir="rtl"] .fold::before { content: "◀"; }
+.fold.open::before, [dir="rtl"] .fold.open::before { content: "▼"; color: var(--accent); }
+.fold.open { background: var(--surface); }
+.fold-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.fold-title bdi { font-size: .98rem; }
+.fold-title small { color: var(--muted); font-weight: 600; }
+.fold-color { width: 26px; height: 26px; border-radius: 7px; border: 2px solid var(--dot-border); }
+.fold-count { flex: none; color: var(--muted); font-size: .92rem; font-weight: 600; }
+.fold-items { list-style: none; margin: 0; padding: 0; background: var(--row); color: var(--on-row); }
+.fold-item {
+  width: 100%; min-height: 48px; padding: 6px 16px; display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid var(--row-line); font-weight: 700; text-align: start; touch-action: manipulation;
+}
+.fold-item:active { background: var(--row-line); }
+.fold-item bdi { direction: ltr; }
+.fold-item::after { content: "›"; margin-inline-start: auto; color: var(--row-muted); }
+[dir="rtl"] .fold-item::after { content: "‹"; }
+.fold-num { flex: none; width: 26px; text-align: center; color: var(--row-muted); }
+.fold-tag { background: var(--row-tag); border-radius: 6px; padding: 2px 8px; font-size: .78rem; }
+/* Play screen: title band, field from edge to edge, counter, card, buttons */
+[data-layout="folders"] .play-head { justify-content: center; flex-wrap: wrap; gap: 0 10px; min-height: 52px; direction: ltr;
+  background: var(--band); color: var(--on-band); }
+[data-layout="folders"] .play-head > .call-num, [data-layout="folders"] .play-head > .dot, [data-layout="folders"] .pers-tag { display: none; }
+[data-layout="folders"] .play-head .term { text-decoration: none; }
+[data-layout="folders"] .play-body { padding: 0 0 16px; }
+[data-layout="folders"] .play-body .field { border-radius: 0; }
+[data-layout="folders"] .side-panel { padding: 0 12px; gap: 12px; }
+.play-nav { align-self: center; display: flex; align-items: center; direction: ltr; border-radius: 10px; background: var(--band); color: var(--on-band); font-weight: 700; }
+.play-nav span { min-width: 112px; text-align: center; }
+.play-nav .btn { min-width: 56px; background: transparent; }
+.play-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.play-btns .btn { flex: 1 1 auto; min-height: 48px; padding: 0 8px; border: 0; font-size: .95rem; white-space: nowrap; background: var(--surface-2); }
+.play-btns .btn.primary { background: var(--accent); }
+/* Cover screen: play + stunt pickers */
+.picks { display: flex; gap: 8px; padding: 10px 12px; }
+/* The select lies invisible over the text, so long play names are never cut by its own box. */
+.pick { position: relative; flex: 1; min-width: 0; padding: 6px 10px; border: 2px solid transparent; border-radius: 10px; background: var(--surface-2); }
+.pick:first-child { flex: 1.25; }
+.pick.add { border: 2px dashed var(--accent); }
+.pick span { display: block; color: var(--muted); font-size: .72rem; font-weight: 700; }
+.pick span::after { content: " ▾"; }
+.pick b { display: block; font-size: .8rem; line-height: 1.5; white-space: nowrap; letter-spacing: -.01em; }
+.pick.add b { color: var(--accent); }
+@media (max-width: 380px) { .picks { gap: 6px; padding: 8px; } .pick { padding: 5px 7px; } .pick b { font-size: .72rem; } }
+.pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 1rem; }
+.pick select:disabled { pointer-events: none; }
+#defense-root .pl.gone { display: none; }
+#defense-root .pl.faint { opacity: .35; }
+.dfb-info:empty { display: none; }
+[data-layout="folders"] .legend { padding: 8px 12px; border-radius: 10px; background: var(--row); color: var(--on-row); }
+[data-layout="folders"] .play-body .field .dim { opacity: .75; }
+[data-layout="folders"] .qz .field .dim { opacity: .45; }
+@media (orientation: landscape) and (max-height: 560px) {
+  [data-layout="folders"] .side-panel { padding-top: 8px; gap: 8px; }
+  [data-layout="folders"] .play-head { min-height: 40px; }
+  .picks { padding: 6px 12px; }
+  .play-nav .btn { min-width: 44px; padding: 0 8px; }
+  .play-nav span { min-width: 96px; }
 }

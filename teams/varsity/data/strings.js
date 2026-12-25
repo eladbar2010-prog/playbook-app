@@ -9,6 +9,7 @@
   PB.data.strings = {
     en: {
       'team.name': 'Varsity',
+      'quiz.draw.legend': 'Orange = yours, black = correct.',
       'pers.White': 'White',
       'pers.Gold': 'Gold',
       'pers.Green': 'Green',
@@ -94,10 +95,11 @@
     },
     he: {
       'team.name': 'בוגרים (Varsity)',
-      'pers.White': 'לבן',
-      'pers.Gold': 'זהב',
-      'pers.Green': 'ירוק',
-      'pers.Black': 'שחור',
+      'quiz.draw.legend': 'כתום = שלך, שחור = הנכון.',
+      'pers.White': 'White',
+      'pers.Gold': 'Gold',
+      'pers.Green': 'Green',
+      'pers.Black': 'Black',
       'gap.A': 'A gap',
       'gap.B': 'B gap',
       'gap.C': 'C gap',

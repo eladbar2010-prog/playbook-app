@@ -45,6 +45,21 @@
       });
     });
   })));
+  // Every cover with every stunt it offers, against every offensive play it can be drawn with.
+  if (B) {
+    const off = PB.data.calls.map(e => PB.engine.buildPlay(e)).map(play => ({ play, at: B.lookFor(play) })).filter(o => o.at);
+    check(off.length > 0, 'no offensive play to pick');
+    B.covers.forEach(cv => cv.calls.forEach(id => off.filter(o => !cv.trips || o.at.trips).forEach(({ play, at }) => {
+      const name = cv.text + ' ' + id + ' vs ' + play.call;
+      let p; try { p = B.build(id, at.look, at.side, { play }); } catch (e) { check(false, name + ': ' + e.message); return; }
+      check(p.cover === 'STUBBY' ? at.trips : !cv.trips, name + ': cover ' + p.cover);
+      check(p.order.length === 11 && p.defOrder.length === 11, name + ': 22 players');
+      Object.values(p.paths).concat(Object.values(p.defPaths), p.motion || []).forEach(x => x.pts.forEach(q =>
+        check(Math.abs(q.x) < 26.7 && q.y > -12 && q.y < 32 && isFinite(q.x + q.y), name + ': path off the field ' + q.x + ',' + q.y)));
+      p.defOrder.forEach(a => p.order.forEach(b => check(Math.hypot(p.defense[a].x - p.players[b].x, p.defense[a].y - p.players[b].y) > .9, name + ': ' + a + ' on ' + b)));
+      Object.values(p.jobs).forEach(j => [j.all, j.pass].forEach(a => a && a.params && a.params.who && check(p.players[a.params.who], name + ': covers nobody')));
+    })));
+  }
   document.getElementById('out').textContent = fails.length ? 'FAIL (' + fails.length + ' of ' + n + ')' : 'PASS (' + n + ' checks)';
   document.getElementById('log').textContent = fails.slice(0, 40).join('\n');
 })();
