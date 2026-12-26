@@ -3,8 +3,8 @@
  *
  * Coordinates are written with the STRONG side on the right (yards; x from the ball, y past the line) and are
  * mirrored when the strong side is on the left. Two sides rules:
- *   RE and RC always play over the offense's left, LE and LC over its right (they never switch).
- *   T, J, S go to the strong side; N, M, W to the weak side.
+ *   RC always plays over the offense's left, LC over its right (they never switch).
+ *   SE (strong end), T, J, S go to the strong side; WE (weak end), N, M, W to the weak side.
  * Gaps: '+A' = A gap on the strong side, '-B' = B gap on the weak side.
  */
 (function (PB) {
@@ -13,54 +13,83 @@
 
   PB.data.defenseBook = {
     // order = drawing + picker order. DT / NT are shown as T and N (the id differs from the offense's T).
-    order: ['RE', 'DT', 'NT', 'LE', 'J', 'S', 'M', 'W', 'RC', 'LC', 'FS'],
+    order: ['SE', 'DT', 'NT', 'WE', 'J', 'S', 'M', 'W', 'RC', 'LC', 'FS'],
     labels: { DT: 'T', NT: 'N' },
-    kinds: { RE: 'dl', DT: 'dl', NT: 'dl', LE: 'dl', J: 'lb', S: 'lb', M: 'lb', W: 'lb', RC: 'db', LC: 'db', FS: 'db' },
-    box: ['RE', 'DT', 'NT', 'LE'],          // these see the zoomed view
+    kinds: { SE: 'dl', DT: 'dl', NT: 'dl', WE: 'dl', J: 'lb', S: 'lb', M: 'lb', W: 'lb', RC: 'db', LC: 'db', FS: 'db' },
+    box: ['SE', 'DT', 'NT', 'WE'],          // these see the zoomed view
     gapX: { A: 1, B: 3, C: 5, D: 8 },       // D = outside the last man
 
-    calls: [
-      // words = the stunt part of the call (stunt picker); line = without the blitz (against trips).
-      { id: 'over-c3', text: 'OVER COVER 3', front: 'OVER', cover: 'C3' },
-      { id: 'over-tank-mike-c3', text: 'OVER TANK MIKE COVER 3', front: 'OVER', stunt: 'TANK', blitz: 'M', cover: 'C3', words: 'TANK MIKE', line: 'TANK' },
-      { id: 'over-twist-sam-c1', text: 'OVER TWIST STRONG SAM COVER 1', front: 'OVER', stunt: 'TWIST_STRONG', blitz: 'S', cover: 'C1',
-        words: 'TWIST STRONG SAM', line: 'TWIST STRONG' }
-    ],
+    /* A defense = { front, stunt, blitz, cover }; '' = none. Every part can go with every other one, except what
+     * `blitzes[].not` forbids. The three lists below are the rows of the defense screen. */
 
-    /* The COVERAGE list. look: the formation when no offensive play is picked. calls: the calls the stunt picker offers (first = picked at the start; '' = no stunt).
-     * man: receivers stay visible (faint) when no offensive play is on the field. trips: only against trips. */
+    // text = the word in the call. man: receivers stay visible (faint) when no offensive play is on the field.
     covers: [
-      { id: 'cover-1', text: 'COVER 1', look: 'WOLF', calls: ['over-twist-sam-c1'], man: true },
-      { id: 'cover-3', text: 'COVER 3', look: 'WOLF', calls: ['over-c3', 'over-tank-mike-c3'] },
-      { id: 'stubby', text: 'STUBBY', look: 'TRIPS', calls: ['over-c3', 'over-tank-mike-c3', 'over-twist-sam-c1'], man: true, trips: true }
+      { id: 'C1', text: 'COVER 1', man: true },
+      { id: 'C3', text: 'COVER 3' },
+      { id: 'STUBBY', text: 'STUBBY', man: true, trips: true }  // against trips only; replaces the called cover
     ],
 
-    // Where the front lines up and which gap each lineman has. end+ / end- = the strong / weak side end.
-    // The gap nobody on the line takes on each side belongs to the inside linebacker of that side.
-    fronts: {
-      OVER: {
-        align: { 'end+': 5.3, DT: 2.7, NT: -1.3, 'end-': -5.3 },
-        gaps: { 'end+': '+C', DT: '+B', NT: '-A', 'end-': '-C' }
-      }
-    },
+    /* Where each front lines up and which gap each lineman has. The linebackers get the gaps that stay open,
+     * from the strong side to the weak side (rules/defense.js).
+     * 'AB' = two gaps: head-up on the guard, the linebacker behind him takes the one he leaves. */
+    fronts: [
+      { id: 'OVER', align: { SE: 5.3, DT: 2.7, NT: -1.3, WE: -5.3 }, gaps: { SE: '+C', DT: '+B', NT: '-A', WE: '-C' } },
+      { id: 'INDIAN', align: { SE: 5.3, DT: 1.6, NT: -1.6, WE: -5.3 }, gaps: { SE: '+C', DT: '+A', NT: '-A', WE: '-C' } },
+      { id: 'OUTLAW', align: { SE: 5.3, DT: 2.7, NT: -2.7, WE: -5.3 }, gaps: { SE: '+C', DT: '+B', NT: '-B', WE: '-C' } },
+      { id: 'STACK', align: { SE: 5.3, DT: 2, NT: -2, WE: -5.3 }, gaps: { SE: '+C', DT: '+AB', NT: '-AB', WE: '-C' } }
+    ],
 
-    // Line stunts: who changes gap, the way there (via) and the text. delay = goes second, behind the other one.
-    stunts: {
-      TANK: {
+    /* Line stunts: who changes gap, the way there (via) and the text (mate = the teammate he waits for).
+     * trips = his job against trips when it is another one. delay = goes second, behind the other one. front = the front it is drawn with. */
+    stunts: [
+      { id: 'TANK', front: 'OVER', moves: {
         NT: { gap: '+A', key: 'dj.tankN' },
-        DT: { gap: '-A', key: 'dj.tankT', delay: true, via: [[1.2, 2]] }
-      },
-      TWIST_STRONG: {
+        DT: { gap: '-A', key: 'dj.tankT', delay: true, via: [[1.2, 2]] } } },
+      { id: 'TWIST_STRONG', text: 'TWIST STRONG', front: 'OVER', moves: {
         DT: { gap: '+C', key: 'dj.twistT' },
-        'end+': { gap: '+A', key: 'dj.twistEnd', delay: true, via: [[3.6, 2.3], [1.8, 2.1]] }
-      }
-    },
+        SE: { gap: '+A', key: 'dj.twistEnd', mate: 'DT', delay: true, via: [[3.6, 2.3], [1.8, 2.1]] } } },
+      { id: 'WIDE_DOUBLE_TWIST', text: 'WIDE DOUBLE TWIST', front: 'OUTLAW', moves: {
+        DT: { gap: '+C', key: 'dj.twistT' },
+        SE: { gap: '+A', key: 'dj.twistEnd', mate: 'DT', delay: true, via: [[3.6, 2.3], [1.8, 2.1]] },
+        NT: { gap: '-C', key: 'dj.twistT' },
+        WE: { gap: '-A', key: 'dj.twistEnd', mate: 'NT', delay: true, via: [[-3.6, 2.3], [-1.8, 2.1]] } } },
+      { id: 'ANCHOR', front: 'OVER', moves: {
+        SE: { gap: '+D', key: 'dj.anchorEnd', trips: { gap: '+C', key: 'dj.slant' } }, // trips: J is out wide, C stays his
+        DT: { gap: '+B', key: 'dj.slant' },
+        NT: { gap: '+A', key: 'dj.slant' },
+        WE: { gap: '-B', key: 'dj.slant' } } },
+      { id: 'SLIDE', front: 'OVER', moves: {
+        SE: { gap: '+C', key: 'dj.slant' },
+        DT: { gap: '+A', key: 'dj.slant' },
+        NT: { gap: '-A', key: 'dj.slant' },
+        WE: { gap: '-C', key: 'dj.slant' } } },
+      { id: 'SWITCH', front: 'OVER', moves: {
+        DT: { gap: '+A', key: 'dj.switch', mate: 'NT' },
+        NT: { gap: '-B', key: 'dj.switch', mate: 'DT' } } },
+      { id: 'WIDE', front: 'INDIAN', moves: {
+        DT: { gap: '+B', key: 'dj.wide' },
+        NT: { gap: '-B', key: 'dj.wide' } } },
+      { id: 'PINCH', front: 'STACK', moves: {
+        DT: { gap: '+A', key: 'dj.pinch' },
+        NT: { gap: '-A', key: 'dj.pinch' } } }
+    ],
+
+    // Blitzes: every man goes through his own run gap. front / stunt = the drawing. not: covers it can't go with.
+    blitzes: [
+      { id: 'JACK', who: ['J'] },
+      { id: 'SAM', who: ['S'] },
+      { id: 'MIKE', who: ['M'] },
+      { id: 'WILL', who: ['W'] },
+      { id: 'DOUBLE_RAM', text: 'DOUBLE RAM', who: ['S', 'M'], front: 'INDIAN', stunt: 'WIDE', not: ['C1'] } // C1: nobody left for the back
+    ],
+    base: { front: 'OVER', stunt: '', blitz: '', cover: '' },
+    look: 'WOLF', tripsLook: 'TRIPS',       // the formation when no offensive play is picked
 
     // Zones (ovals).
     zones: {
       flat:     { x: 14,   y: 5,    rx: 6,   ry: 3.2 },
       hook:     { x: 5,    y: 8,    rx: 4.4, ry: 2.6 },
-      middle:   { x: 0,    y: 8,    rx: 7,   ry: 2.6 },   // hook alone: the other inside linebacker blitzes
+      middle:   { x: 0,    y: 8,    rx: 7,   ry: 2.6 },   // alone in the short middle: somebody blitzes
       deepSide: { x: 17.5, y: 14.3, rx: 8,   ry: 2.7 },
       deepMid:  { x: 0,    y: 14.3, rx: 8.5, ry: 2.7 }
     },
