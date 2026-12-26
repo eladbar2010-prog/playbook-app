@@ -2,7 +2,7 @@
  * match: the words that become tappable in assignment texts and calls. Longer matches win
  *        ("edge block" before "edge"). ALL-CAPS words (play names) match only in capitals,
  *        so "full speed" never links to SPEED; lower-case words match in any case.
- * Two-digit play numbers in a call link to the 'numbering' entry automatically.
+ * Play numbers in a call link to the 'numbering' entry automatically.
  */
 (function (PB) {
   'use strict';
@@ -85,8 +85,8 @@
       en: 'The space just outside the tackle (between the tackle and the tight end). Holes 5 (left) and 6 (right).',
       he: 'הרווח ממש מחוץ לטאקל (בין הטאקל לטייט אנד). חורים 5 (שמאל) ו-6 (ימין).' },
     { id: 'numbering', term: 'hole numbering', match: ['hole', 'חור'],
-      en: 'Run numbers have 2 digits: first = who gets the ball (1 QB, 2 T, 3 F, 4 JET), second = the hole. Odd = left, even = right: 1/2 A gap, 3/4 B gap, 5/6 C gap, 7/8 outside. Pass numbers: 60 STOPS, 61 SWORDS, 63 OUTS, 71/72 SPRINT OUT left/right, 90 BUBBLE, 621/622 BOOT right/left.',
-      he: 'מספר ריצה הוא 2 ספרות: ראשונה = מי מקבל את הכדור (1 QB, 2 T, 3 F, 4 JET), שנייה = החור. אי-זוגי = שמאל, זוגי = ימין: 1/2 A gap, 3/4 B gap, 5/6 C gap, 7/8 בחוץ. מספרי מסירה: 60 STOPS, 61 SWORDS, 63 OUTS, 71/72 SPRINT OUT שמאלה/ימינה, 90 BUBBLE, 621/622 BOOT ימינה/שמאלה.' },
+      en: 'Run numbers have 2 digits: first = who gets the ball (1 QB, 2 T, 3 F, 4 JET), second = the hole. Odd = left, even = right: 1/2 A gap, 3/4 B gap, 5/6 C gap, 7/8 outside. A 9 in front (921, 932) = the same run with a pass option (TORO). Pass numbers: 60 STOPS, 61 SWORDS, 63 OUTS, 71/72 SPRINT OUT left/right, 90 BUBBLE, 621/622 BOOT right/left.',
+      he: 'מספר ריצה הוא 2 ספרות: ראשונה = מי מקבל את הכדור (1 QB, 2 T, 3 F, 4 JET), שנייה = החור. אי-זוגי = שמאל, זוגי = ימין: 1/2 A gap, 3/4 B gap, 5/6 C gap, 7/8 בחוץ. 9 לפני המספר (921, 932) = אותה ריצה עם אופציה למסירה (TORO). מספרי מסירה: 60 STOPS, 61 SWORDS, 63 OUTS, 71/72 SPRINT OUT שמאלה/ימינה, 90 BUBBLE, 621/622 BOOT ימינה/שמאלה.' },
     { id: 'RTLT', term: 'RT / LT', match: ['RT', 'LT'],
       en: 'The strength call of the formation. RT = the formation exactly as drawn in the playbook; LT = the same formation mirrored. Hole and pass numbers do not change with RT/LT.',
       he: 'הצד החזק של המערך. RT = המערך בדיוק כמו בציור בפלייבוק; LT = אותו מערך במראה. מספרי החורים והמסירות לא משתנים לפי RT/LT.' },
@@ -119,6 +119,18 @@
     { id: 'TRAP', term: 'TRAP', match: ['TRAP'],
       en: 'A run where a guard pulls behind the line and blocks a defensive lineman from the side, opening the hole.',
       he: 'ריצה שבה גארד עושה pull מאחורי הקו וחוסם שחקן קו הגנה מהצד, וכך נפתח החור.' },
+    { id: 'TORO', term: 'TORO', match: ['TORO'],
+      en: 'A TRAP run with a pass option. The number is a run with a 9 in front: 921 = 21, 932 = 32. The QB reads the back-side linebacker: he stays back = handoff, he comes up = pull the ball and throw one of the quick routes.',
+      he: 'ריצת TRAP עם אופציה למסירה. המספר הוא מספר ריצה עם 9 לפניו: 921 = 21, 932 = 32. ה-QB עושה read על ה-linebacker בצד ההפוך מהריצה: נשאר מאחור = handoff, עולה קדימה = מושכים את הכדור וזורקים לאחד המסלולים המהירים.' },
+    { id: 'BASH', term: 'BASH', match: ['BASH'],
+      en: 'A QB run. The T fakes the handoff up the middle and fills the spot of the center. The center pulls and kicks out the end, the back-side tackle pulls and leads through the hole, and the QB follows.',
+      he: 'ריצה של ה-QB. ה-T עושה fake באמצע וממלא את המקום של ה-C. ה-C עושה pull ו-kick-out על ה-end, הטאקל מהצד השני עושה pull ומוביל דרך החור, וה-QB רץ אחריהם.' },
+    { id: 'hitch', term: 'hitch', match: ['hitch'],
+      en: 'A short route: run about 6 yards up, stop and turn back to the QB.',
+      he: 'מסלול קצר: רצים בערך 6 יארד קדימה, עוצרים ומסתובבים אל ה-QB.' },
+    { id: 'swing', term: 'swing', match: ['swing'],
+      en: 'A route for a back: run wide out of the backfield toward the sideline and look for a short pass.',
+      he: 'מסלול של רץ: יוצאים רחב מאחורי הקו לכיוון הקו הצדדי ומחפשים מסירה קצרה.' },
     { id: 'POWER', term: 'POWER', match: ['POWER'],
       en: 'A run with extra blockers: one player kicks out the end, a guard pulls through the hole on the linebacker.',
       he: 'ריצה עם חוסמים נוספים: שחקן אחד עושה kick-out ל-end, וגארד עושה pull דרך החור על ה-linebacker.' },

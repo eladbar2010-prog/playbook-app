@@ -63,7 +63,10 @@
     // The closest linebacker; if all are taken, the closest one anyway (a TE may help).
     nearLB: (c, l) => pick(c, 'lb', l, d => Math.abs(dx(d, l)) <= 5) ||
       defList(c, 'lb').filter(d => !c.left.has(d.id)).sort((a, b) => dist(a, l) - dist(b, l))[0] || null,
-    holeLB: c => pick(c, 'lb', { x: holeX(c), y: 5 })
+    holeLB: c => pick(c, 'lb', { x: holeX(c), y: 5 }),
+    // The linebacker at the hole; when a play-side TE already climbs to him: the safety behind.
+    nextMan: c => (blockingTEs(c.play, c).some(id => sgn(c.play.players[id].x) === c.s) &&
+      pick(c, 'db', { x: holeX(c), y: 11 }, d => sgn(d.x) === c.s && d.y > 8)) || SEL.holeLB(c)
   };
   function select(c, name, l) {
     if (!name) return null;
@@ -144,6 +147,7 @@
     draw(play, id, type, t, s, extra);
     const key = type === 'pull' ? 'ol.pull.' + extra.to
       : extra.help ? 'ol.help'
+      : extra.both ? 'ol.doubleBoth'
       : type === 'double' ? (extra.then ? 'ol.double' : 'ol.doubleStay')
       : type === 'drive' && extra.run ? 'ol.driveRun' : 'ol.' + type;
     K.assign(play, id, key, Object.assign({ def: t.id }, params), 'block');
@@ -170,7 +174,7 @@
   function aimOthers(play, c, late) {
     play.order.forEach(id => {
       const a = play.assign[id], path = play.paths[id], p = play.players[id];
-      if (isLine(id) || c.fixed.has(id) || !a || a.cat !== 'block' || !path || path.end !== 'bar' || a.key === 'asg.block') return;
+      if (isLine(id) || c.fixed.has(id) || !a || a.cat !== 'block' || !path || path.end !== 'bar' || a.key === 'asg.block' || a.gap) return;
       if (LATE.includes(a.key) !== !!late) return;
       const wide = p.group === 'rec' && !p.attached;
       const end = path.pts[path.pts.length - 1], max = wide ? 10 : TARGET_MAX;
@@ -196,10 +200,14 @@
   function leaveAndLead(play, rules, c) {
     [['leave', 'def.leftKick'], ['read', 'def.read']].forEach(([opt, note]) => {
       if (!rules[opt]) return;
-      const d = rules[opt] === 'playEnd' ? outer(c, 'dl', c.s, false) : play.defense[rules[opt]];
+      const d = rules[opt] === 'playEnd' ? outer(c, 'dl', c.s, false)
+        : rules[opt] === 'backLB' ? outer(c, 'lb', -c.s, false) : play.defense[rules[opt]];
       if (!d || c.left.has(d.id)) return;
       c.left.add(d.id);
       play.unblocked.push(opt === 'read' ? { id: d.id, note, read: true } : { id: d.id, note });
+      // A QB text that names the man he reads.
+      const qp = opt === 'read' && play.assign.QB && play.assign.QB.params;
+      if (qp && qp.def !== undefined) qp.def = d.id;
       // Left for the kick-out: the kicker (F, or a motion man) takes him.
       const kicker = opt === 'leave' && play.order.find(k => play.assign[k] && play.assign[k].key === 'asg.kickOut');
       if (kicker) aimAt(play, c, kicker, d);
@@ -260,16 +268,16 @@
     // the climber (the rule with climb) then takes a linebacker.
     const doubles = () => SLOTS.forEach(slot => {
       const r = ruleOf(slot);
-      if (!r || r.type !== 'double' || !r.climb || done.has(slot) || done.has(r.mate)) return;
+      if (!r || r.type !== 'double' || !(r.climb || r.stay) || done.has(slot) || done.has(r.mate)) return;
       const a = at(slot), b = at(r.mate), mx = (a.x + b.x) / 2;
       const dl = defList(c, 'dl').filter(d => isFree(c, d) && Math.abs(d.x - mx) <= 3.5)
         .sort((p, q) => (Math.abs(p.x - mx) - p.x * s * 0.01) - (Math.abs(q.x - mx) - q.x * s * 0.01))[0];
       if (!dl) return; // nobody to double: each falls back below
       c.taken.add(dl.id);
-      const lb = select(c, r.climb, a) || SEL.nearLB(c, a);
+      const lb = r.stay ? null : select(c, r.climb, a) || SEL.nearLB(c, a);
       if (lb) c.taken.add(lb.id);
-      finishSlot(slot, 'double', dl, { mate: S[r.mate], lb: lb ? lb.id : '' }, { then: lb });
-      finishSlot(r.mate, 'double', dl, { mate: S[slot], lb: lb ? lb.id : '' }, {});
+      finishSlot(slot, 'double', dl, { mate: S[r.mate], lb: lb ? lb.id : '' }, { then: lb, both: r.stay });
+      finishSlot(r.mate, 'double', dl, { mate: S[slot], lb: lb ? lb.id : '' }, { both: r.stay });
     });
     // Pulls first (a puller with a fixed man keeps him), then the double teams (the climber takes the next one).
     SLOTS.forEach(slot => {

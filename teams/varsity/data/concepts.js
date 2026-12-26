@@ -14,6 +14,8 @@
     // Second digit = hole. Value = x of the hole.
     holes: { 1: -1, 2: 1, 3: -3, 4: 3, 5: -5, 6: 5, 7: -8, 8: 8 },
     gaps:  { 1: 'A', 2: 'A', 3: 'B', 4: 'B', 5: 'C', 6: 'C', 7: 'EDGE', 8: 'EDGE' },
+    // A 9 in front of a run number = that run with a pass option (TORO): 921 = 21, 932 = 32.
+    optionPrefix: '9',
     // Pass series. dir: -1 = left, 1 = right. fakeHole: the run hole a BOOT fakes.
     pass: {
       60:  { series: 'stops' },
@@ -50,6 +52,10 @@
     crosser:   { pts: [{ dx: 0, y: 4 }, { cross: 14, y: 15 }] },
     // whip: 3–4 steps angled inside (like a slant) to ~3 yd, plant, turn back OUTSIDE (his own sideline), flat at ~3 yd
     whip:      { pts: [{ dx: -2, y: 3 }, { dx: 6, y: 3 }] },
+    // TORO: quick routes while the back runs
+    slant:     { pts: [{ dx: 0, y: 3 }, { dx: -7, y: 5.5 }] },
+    hitch:     { pts: [{ dx: -1, y: 6 }, { dx: -1.8, y: 5 }] },
+    quickFlat: { pts: [{ dx: 1, y: 1 }, { dx: 8, y: 2.5 }] },
     bubble:    { pts: [{ dx: 2, y: -3.5 }, { dx: 5, y: -3 }, { dx: 7, y: 0.5 }] }
   };
 
@@ -69,6 +75,12 @@
     JET:     Object.assign({ type: 'run', rule: 'jet', meshT: 0.18, sampleNumbers: ['47', '48'] }, RUN),
     OPTION:  Object.assign({ type: 'run', rule: 'option', sampleNumbers: ['17', '18'] }, RUN),
     SPEED:   Object.assign({ type: 'run', rule: 'option', sampleNumbers: ['17', '18'] }, RUN),
+
+    // TRAP + pass option. option = routes by where a receiver stands on his side (rule: R.toro in run.js).
+    TORO:    Object.assign({ type: 'run', rule: 'toro', sampleNumbers: ['921', '922', '931', '932'],
+      option: { tight: 'quickFlat', slot: 'bubble', outside: 'slant', alone: 'hitch', wing: 'hitch' } }, RUN),
+    // QB run. aimX: where the hole really opens (between the down block and the kick-out).
+    BASH:    Object.assign({ type: 'run', rule: 'bash', aimX: 3.2, leadDepth: 4.5, sampleNumbers: ['15', '16'] }, RUN),
 
     /* ---- Passes: SLOT ORDER ----
      * slots.runners = who runs routes (never QB, T or linemen). At the snap (after motion) they are
