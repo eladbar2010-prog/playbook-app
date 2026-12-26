@@ -1,5 +1,6 @@
-/* Run concepts: DIVE, TRAP, ISO, POWER, COUNTER, PITCH, JET, OPTION/SPEED.
+/* Run concepts: DIVE, TRAP, ISO, POWER, COUNTER, PITCH, JET, OPTION/SPEED, TORO, BASH.
  * Run number: first digit = carrier (1 QB, 2 T, 3 F, 4 JET player), second = hole (odd = left).
+ * A 9 in front (921, 932) = the same run with a pass option (TORO).
  */
 (function (PB) {
   'use strict';
@@ -9,8 +10,11 @@
   const { pt, sgn } = K;
 
   // ---- Shared run helpers ---------------------------------------------------------
-  function runInfo(play) {
-    const P = play.players, num = play.parsed.number || '';
+  function runInfo(play, option) {
+    const P = play.players, call = play.parsed.number || '';
+    // optionPrefix belongs to run + pass option calls only: 921 = option on 21.
+    if (option && call[0] !== D.numbering.optionPrefix) throw new Error('not a run-option number: ' + call);
+    const num = option ? call.slice(1) : call;
     const hole = num[1], holeX = D.numbering.holes[hole];
     if (num.length !== 2 || holeX === undefined) throw new Error('bad run number: ' + num);
     const dir = sgn(holeX);
@@ -194,6 +198,65 @@
       K.setPath(play, 'T', 'route', [pt(P.T.x, P.T.y), pt(d * 7.5, -5.5), pt(d * 11, -3.5), pt(d * 13, 2)]);
       K.assign(play, 'T', 'asg.pitchPath', null, 'route');
     }
+    finish(play, r, cfg);
+  };
+
+  /* TORO (9xx): TRAP with a pass option. The back runs, the QB reads the back-side linebacker (ol-rules: read)
+   * and may pull the ball and throw. Routes by where they stand (data: cfg.option), the same on both sides:
+   * the innermost one goes out to the flat (attached end: flat, slot: BUBBLE), everyone outside him slants;
+   * a receiver alone on his side and a wing run a hitch. The other back swings away from the run. */
+  R.toro = (play, cfg) => {
+    const r = runInfo(play, true), P = play.players, qb = P.QB, O = cfg.option;
+    handoff(play, r, cfg, throughHole(r, cfg), { key: 'asg.toroCarry' });
+    const hand = play.paths.QB.pts[1];
+    K.setPath(play, 'QB', 'fake', [pt(qb.x, qb.y), pt(hand.x, hand.y, cfg.meshT), pt(-r.dir * 1.4, qb.y - 1.4)], 0, 0.55);
+    K.assign(play, 'QB', 'asg.toroQB', { carrier: r.carrier, def: '' }, 'qb'); // def: filled in by the read rule (line.js)
+    const ob = otherBack(play, r);
+    if (ob) {
+      const b = P[ob];
+      K.setPath(play, ob, 'route', [pt(b.x, b.y), pt(-r.dir * 6, b.y - 0.3), pt(-r.dir * 10, b.y + 0.4)]);
+      K.assign(play, ob, 'asg.swing', { dirTo: r.awayTo }, 'route');
+    }
+    [-1, 1].forEach(s => {
+      const list = K.receivers(play, s, p => !p.inBack && !play.assign[p.id]); // outermost first
+      list.forEach((id, i) => {
+        const p = P[id], inner = i === list.length - 1;
+        K.route(play, id, p.wing ? O.wing : !inner ? O.outside : p.attached ? O.tight : list.length > 1 ? O.slot : O.alone, s);
+      });
+    });
+    finish(play, r, cfg);
+  };
+
+  /* BASH (1x): the QB keeps it. C and the back-side tackle pull (ol-rules); T fakes the handoff and fills the
+   * center's spot. The slot of two detached receivers fakes a BUBBLE; the next one cracks on the outside
+   * linebacker, unless F (leading through the hole) or a play-side tight end already has him; the rest stalk. */
+  R.bash = (play, cfg) => {
+    const r = runInfo(play), P = play.players, qb = P.QB, d = r.dir;
+    r.holeX = play.hole.x = d * cfg.aimX; // the tackle blocks down, so the hole opens inside his old spot
+    K.setPath(play, 'QB', 'carry', [pt(qb.x, qb.y), pt(qb.x + d * 0.35, qb.y + 0.35, cfg.meshT), pt(d * 1.4, -2.6),
+      pt(r.holeX, 1.2), pt(r.holeX - d * 0.8, cfg.carryDepth)]);
+    K.assign(play, 'QB', 'asg.bashQB', r.params, 'carry');
+    play.ball = [{ t: 0, who: 'C' }, { t: 0.08, who: 'QB' }];
+    if (P.T) {
+      const c = P.C;
+      K.setPath(play, 'T', 'fake', [pt(P.T.x, P.T.y), pt(qb.x - d * 0.9, qb.y - 0.4, cfg.meshT), pt(c.x, c.y + 0.4)], 0, 0.5, 'bar');
+      K.assign(play, 'T', 'asg.bashT', null, 'block');
+      play.assign.T.gap = true; // he blocks a spot, not a fixed defender
+    }
+    const fb = K.fBack(P);
+    if (fb && !play.assign[fb]) lead(play, fb, r, cfg);
+    [-1, 1].forEach(s => {
+      const list = K.receivers(play, s, p => !p.attached && !p.inBack).reverse(); // innermost first
+      if (list.length > 1 && !P[list[0]].wing) {
+        const slot = list.shift();
+        K.route(play, slot, 'bubble', s);
+        K.assign(play, slot, 'asg.fakeBubble', null, 'route');
+      }
+      const taken = s === d && (fb || K.receivers(play, s, p => p.attached).length);
+      const lb = play.defOrder.map(id => play.defense[id]).filter(q => q.kind === 'lb' && sgn(q.x) === s)
+        .sort((a, b) => Math.abs(b.x) - Math.abs(a.x))[0];
+      if (list.length && lb && !taken) K.blockTo(play, list[0], pt(lb.x + s, lb.y), 'asg.crack', null, 0.6);
+    });
     finish(play, r, cfg);
   };
 })(window.PB = window.PB || {});

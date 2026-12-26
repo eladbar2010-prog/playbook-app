@@ -44,7 +44,7 @@
       lineJobs: {
         keys: ['ol.drive', 'ol.down', 'ol.reach', 'ol.seal', 'ol.hinge', 'ol.double', 'ol.climb',
           'ol.pull.trap', 'ol.pull.hole', 'ol.pull.kick', 'ol.pull.lead', 'ol.slide'],
-        family: { 'ol.doubleStay': 'ol.double', 'ol.driveRun': 'ol.drive' },
+        family: { 'ol.doubleStay': 'ol.double', 'ol.doubleBoth': 'ol.double', 'ol.driveRun': 'ol.drive' },
         holes: ['1', '2', '3', '4']
       }
     },
