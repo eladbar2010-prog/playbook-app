@@ -227,20 +227,20 @@
     finish(play, r, cfg);
   };
 
-  /* BASH (1x): the QB keeps it. C and the back-side tackle pull (ol-rules); T fakes the handoff and fills the
-   * center's spot. The slot of two detached receivers fakes a BUBBLE; the next one cracks on the outside
+  /* BASH (1x): the QB keeps it. C and the back-side tackle pull (ol-rules); T fakes the handoff on the play side
+   * of the QB and fills the center's spot. The slot of two detached receivers fakes a BUBBLE; the next one cracks on the outside
    * linebacker, unless F (leading through the hole) or a play-side tight end already has him; the rest stalk. */
   R.bash = (play, cfg) => {
     const r = runInfo(play), P = play.players, qb = P.QB, d = r.dir;
     r.holeX = play.hole.x = d * cfg.aimX; // the tackle blocks down, so the hole opens inside his old spot
-    K.setPath(play, 'QB', 'carry', [pt(qb.x, qb.y), pt(qb.x + d * 0.35, qb.y + 0.35, cfg.meshT), pt(d * 1.4, -2.6),
+    K.setPath(play, 'QB', 'carry', [pt(qb.x, qb.y), pt(qb.x - d * 0.4, qb.y - 0.1, cfg.meshT + 0.06), pt(d * 1.4, -2.6),
       pt(r.holeX, 1.2), pt(r.holeX - d * 0.8, cfg.carryDepth)]);
     K.assign(play, 'QB', 'asg.bashQB', r.params, 'carry');
     play.ball = [{ t: 0, who: 'C' }, { t: 0.08, who: 'QB' }];
     if (P.T) {
       const c = P.C;
-      K.setPath(play, 'T', 'fake', [pt(P.T.x, P.T.y), pt(qb.x - d * 0.9, qb.y - 0.4, cfg.meshT), pt(c.x, c.y + 0.4)], 0, 0.5, 'bar');
-      K.assign(play, 'T', 'asg.bashT', null, 'block');
+      K.setPath(play, 'T', 'fake', [pt(P.T.x, P.T.y), pt(qb.x + d * 1.1, qb.y - 0.2, cfg.meshT), pt(c.x, c.y + 0.4)], 0, 0.5, 'bar');
+      K.assign(play, 'T', 'asg.bashT', { side: r.side }, 'block');
       play.assign.T.gap = true; // he blocks a spot, not a fixed defender
     }
     const fb = K.fBack(P);

@@ -91,7 +91,7 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - TORO (9xx = a run number with a 9 in front) = TRAP + pass option. Routes per side: innermost = flat (tight end) or BUBBLE
   (slot), everyone outside him slants, alone / wing = hitch (`option` in `data/concepts.js`). The other back swings away.
   The QB reads the back-side linebacker (`read: 'backLB'`).
-- BASH (1x) = QB run: C kicks out, back-side tackle leads, T fakes and fills the center's spot (`gap`, no fixed defender).
+- BASH (1x) = QB run: C kicks out, back-side tackle leads, T fakes on the play side and fills the center's spot (`gap`, no fixed defender).
 
 ## Pass concept rule: slot order
 - Routes go by WHERE players stand at the snap (after motion), never by letter.
