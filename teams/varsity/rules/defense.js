@@ -1,6 +1,7 @@
-/* Builds one defense: call (front + stunt + blitz + cover) against an offensive look.
+/* Builds one defense: { front, stunt, blitz, cover } ('' = none) against an offensive look.
  * Data: data/defense-book.js. Result = a play object js/field.js can draw (players, defense, zones, defPaths),
  * plus jobs[id] = { all } | { run?, pass } (texts), trips, blitzOff, cover.
+ * Without a cover only the box plays: gaps for the line and the linebackers, nothing for the secondary.
  * Registered as PB.engine.defenseBook, used by js/defense.js and js/defense-quiz.js.
  */
 (function (PB) {
@@ -33,32 +34,32 @@
 
   /* opts.raw: ignore the trips rule (the quiz uses it for wrong answers).
    * opts.play: an offensive play (engine.buildPlay) to show against this defense; lookId / side = lookFor(play). */
-  function build(callId, lookId, side, opts) {
-    const call = byId(B.calls, callId), look = byId(B.looks, lookId);
+  function build(set, lookId, side, opts) {
+    const look = byId(B.looks, lookId);
     const form = E.formation({ personnel: look.personnel, call: look.id + ' ' + side });
     const k = E.sideSign(side) * look.strong;           // +1: strong side on the right
     const trips = !!look.trips && !(opts && opts.raw);
-    const cover = trips ? 'STUBBY' : call.cover;
-    const blitz = trips ? null : call.blitz || null;
-    const front = B.fronts[call.front], stunt = B.stunts[call.stunt] || {};
+    const cover = trips && set.cover ? 'STUBBY' : set.cover;
+    const front = byId(B.fronts, set.front), stunt = (byId(B.stunts, set.stunt) || {}).moves || {};
+    const blitz = !trips && set.blitz ? byId(B.blitzes, set.blitz).who : [];
     const P = form.players;
 
-    const ends = { 'end+': k > 0 ? 'LE' : 'RE', 'end-': k > 0 ? 'RE' : 'LE' };
     const cornerOf = s => (s > 0 ? 'LC' : 'RC');
     const edge = look.swap ? 'S' : 'J', inside = look.swap ? 'J' : 'S'; // strong side linebackers
     const sideWord = s => (s * k > 0 ? '@dside.strong' : '@dside.weak');
     const screen = s => (s > 0 ? '@dscreen.right' : '@dscreen.left');
     const where = s => ({ side: sideWord(s), screen: screen(s) });
+    const label = id => B.labels[id] || id;
 
     const D = {}, paths = {}, zones = [], jobs = {};
-    const put = (id, x, y) => { D[id] = { id, kind: B.kinds[id], label: B.labels[id] || id, x, y }; };
+    const put = (id, x, y) => { D[id] = { id, kind: B.kinds[id], label: label(id), x, y }; };
     const path = (id, pts, t0, t1, end) => { paths[id] = { pts: E.timePath([K.pt(D[id].x, D[id].y)].concat(pts), t0, t1), end: end || 'arrow' }; };
-    const gap = g => ({ s: g[0] === '+' ? k : -k, name: g[1] });
+    const gap = g => ({ s: g[0] === '+' ? k : -k, name: g.slice(1) });
     const gapText = g => Object.assign({ gap: '@gap.' + (gap(g).name === 'D' ? 'EDGE' : gap(g).name) }, where(gap(g).s));
-    const gapPoint = (g, y) => K.pt(gap(g).s * B.gapX[gap(g).name], y);
+    const gapPoint = (g, y) => K.pt(gap(g).s * (B.gapX[gap(g).name] || 2), y); // 'AB' = on the guard
 
     // ---- Alignment
-    Object.keys(front.align).forEach(r => put(ends[r] || r, front.align[r] * k, 1));
+    Object.keys(front.align).forEach(id => put(id, front.align[id] * k, 1));
     Object.keys(look.align).forEach(id => put(id, look.align[id][0] * k, look.align[id][1]));
     const recs = s => K.receivers(form, s);             // outermost first
     [-1, 1].forEach(s => {
@@ -68,30 +69,37 @@
     });
 
     // ---- Line: gap, or the stunt
-    const taken = [];
-    Object.keys(front.gaps).forEach(r => {
-      const id = ends[r] || r, st = stunt[r], g = st ? st.gap : front.gaps[r];
+    const taken = [], twoGap = {};
+    Object.keys(front.gaps).forEach(id => {
+      const move = stunt[id], st = move && look.trips && move.trips || move, g = st ? st.gap : front.gaps[id], two = gap(g).name === 'AB';
       taken.push(g);
-      path(id, (st && st.via || []).map(p => K.pt(p[0] * k, p[1])).concat(gapPoint(g, -2.5)), st && st.delay ? 0.08 : 0, st && st.delay ? 0.5 : 0.32);
-      jobs[id] = { all: { key: st ? st.key : 'dj.gap', params: gapText(g) } };
+      if (two) twoGap[g[0]] = id;
+      path(id, (st && st.via || []).map(p => K.pt(p[0] * k, p[1])).concat(gapPoint(g, two ? 0 : -3.4)), st && st.delay ? 0.08 : 0, st && st.delay ? 0.5 : 0.32);
+      jobs[id] = { all: { key: st ? st.key : two ? 'dj.two' : 'dj.gap',
+        params: Object.assign(st && st.mate ? { mate: label(st.mate) } : {}, gapText(g)) } };
     });
 
-    // ---- Linebackers: the free inside gap on their side; the outside ones keep the edge
-    const free = sign => ['A', 'B', 'C'].map(n => sign + n).filter(g => taken.indexOf(g) < 0);
-    const lbGap = { [edge]: '+D', W: '-D' };
-    [[inside, '+'], ['M', '-']].forEach(([id, sign]) => {
-      const f = free(sign);
-      if (f.length !== 1) throw new Error(callId + ': free gaps on ' + sign + ': ' + f.join(','));
-      lbGap[id] = f[0];
-    });
-    const runJob = id => (gap(lbGap[id]).name === 'D'
-      ? { key: 'dr.edge', params: where(gap(lbGap[id]).s) } : { key: 'dr.gap', params: gapText(lbGap[id]) });
+    // ---- Linebackers: the gaps the line leaves open, from the strong side to the weak side
+    const slots = sign => (twoGap[sign] ? ['D', 'C', 'AB'] : ['D', 'C', 'B', 'A']).map(n => sign + n);
+    const free = slots('+').concat(slots('-').reverse()).filter(g => gap(g).name === 'AB' || taken.indexOf(g) < 0);
+    const lbs = [edge, inside, 'M', 'W'], lbGap = {};
+    if (free.length !== lbs.length) throw new Error('open gaps: ' + free.join(','));
+    lbs.forEach((id, i) => { lbGap[id] = free[i]; });
+    const runJob = id => {
+      const g = lbGap[id], n = gap(g).name;
+      return n === 'D' ? { key: 'dr.edge', params: where(gap(g).s) }
+        : n === 'AB' ? { key: 'dr.two', params: Object.assign({ mate: label(twoGap[g[0]]) }, where(gap(g).s)) }
+          : { key: 'dr.gap', params: gapText(g) };
+    };
     const pass = (id, key, params, run) => { jobs[id] = Object.assign(run === false ? {} : { run: runJob(id) }, { pass: { key, params: params || null } }); };
 
-    if (blitz) {
-      path(blitz, [gapPoint(lbGap[blitz], 1.2), gapPoint(lbGap[blitz], -3)], 0, 0.4);
-      jobs[blitz] = { all: { key: 'dj.blitz', params: gapText(lbGap[blitz]) } };
-    }
+    blitz.forEach(id => {
+      const g = lbGap[id], n = gap(g).name;
+      path(id, [gapPoint(g, 1.2), n === 'D' ? K.pt(gap(g).s * 4.5, -3.5) : gapPoint(g, -3)], 0, 0.4);
+      jobs[id] = { all: n === 'D' ? { key: 'dj.blitzEdge', params: where(gap(g).s) }
+        : n === 'AB' ? { key: 'dj.blitzTwo', params: Object.assign({ mate: label(twoGap[g[0]]) }, where(gap(g).s)) }
+          : { key: 'dj.blitz', params: gapText(g) } };
+    });
 
     // ---- Cover
     const zone = (id, name, s) => {
@@ -110,7 +118,11 @@
       path(id, [to], 0, 0.4);
     };
 
-    if (cover === 'C3') {
+    const back = lbs.filter(id => blitz.indexOf(id) < 0);   // linebackers who stay in coverage
+    if (!cover) {
+      back.forEach(id => { path(id, [gapPoint(lbGap[id], 1.4)], 0, 0.4); jobs[id] = { all: runJob(id) }; });
+      ['RC', 'LC', 'FS'].forEach(id => { jobs[id] = { all: { key: 'dj.noCover', params: null } }; });
+    } else if (cover === 'C3') {
       [-1, 1].forEach(s => {
         const c = cornerOf(s);
         zone(c, 'deepSide', s);
@@ -118,28 +130,29 @@
       });
       zone('FS', 'deepMid', 1);
       pass('FS', 'dp.deepMiddle', null, false);
-      zone(edge, 'flat', k); pass(edge, 'dp.flat', where(k));
-      zone('W', 'flat', -k); pass('W', 'dp.flat', where(-k));
-      // Two inside linebackers share the hooks; when one blitzes, the other has the whole middle.
-      [[inside, k], ['M', -k]].forEach(([id, s]) => {
-        if (id === blitz) return;
-        const alone = blitz === inside || blitz === 'M';
-        zone(id, alone ? 'middle' : 'hook', s);
-        if (alone) pass(id, 'dp.middle'); else pass(id, 'dp.hook', where(s));
+      // Short zones for whoever stays: the outermost two have the flats, the rest the hooks (one man: the middle).
+      back.forEach((id, i) => {
+        const s = i < back.length / 2 && i !== back.length - 1 ? k : -k, flat = i === 0 || i === back.length - 1;
+        if (flat) { zone(id, 'flat', s); pass(id, 'dp.flat', where(s)); }
+        else if (back.length === 3) { zone(id, 'middle', 1); pass(id, 'dp.middle'); }
+        else { zone(id, 'hook', s); pass(id, 'dp.hook', where(s)); }
       });
     } else if (cover === 'C1') {
-      [[k, ['', 'J']], [-k, ['', 'W']]].forEach(([s, ids]) => {
-        ids[0] = cornerOf(s);
-        ids.forEach((id, i) => {
+      // Who has whom: J / W the second receiver on their side, M the back, S free: he spies the QB.
+      // When one of them blitzes, S takes over (for W: M goes out to the receiver and S takes the back).
+      const out = blitz[0];
+      const has = { strong: out === 'J' ? 'S' : 'J', weak: out === 'W' ? 'M' : 'W', back: out === 'M' || out === 'W' ? 'S' : 'M' };
+      [[k, has.strong], [-k, has.weak]].forEach(([s, lb]) => {
+        [cornerOf(s), lb].forEach((id, i) => {
           const who = recs(s)[i];
           if (!who) return; // only with opts.raw: trips have one receiver on the weak side
           man(id, who);
           pass(id, 'dp.man', { who }, i > 0);
         });
       });
-      man('M', 'T'); pass('M', 'dp.manT');
+      man(has.back, 'T'); pass(has.back, 'dp.manT');
+      if (!out) { path('S', [K.pt(D.S.x * 0.4, 3.4)], 0, 0.4); pass('S', 'dp.spy'); }
       zone('FS', 'deepMid', 1); pass('FS', 'dp.free', null, false);
-      if (blitz !== 'S') throw new Error(callId + ': COVER 1 without the S blitz is not in the drawings');
     } else { // STUBBY, against trips
       const r = recs(k), lone = recs(-k)[0];
       man(cornerOf(k), r[0]); pass(cornerOf(k), 'dp.man', { who: r[0] }, false);
@@ -153,15 +166,37 @@
     }
 
     const result = {
-      id: callId, call: call.text, look: look.id, side, strong: k, trips, cover, blitz, blitzOff: trips && !!call.blitz,
+      id: callText(set), call: callText(set), set, look: look.id, side, strong: k, trips, cover, blitz, blitzOff: trips && !!set.blitz,
       players: P, order: form.order, paths: {}, assign: {}, pre: {}, motion: null, ball: null,
       defense: D, defOrder: B.order.slice(), unblocked: [], zones, defPaths: paths, jobs
     };
     return opts && opts.play ? withOffense(result, opts.play) : result;
   }
 
+  // The call as the coach says it: front, stunt, blitz, cover ("OVER TANK MIKE COVER 3").
+  const word = (list, id) => { const x = byId(list, id); return x ? x.text || x.id.replace(/_/g, ' ') : ''; };
+  const callText = set => [word(B.fronts, set.front), word(B.stunts, set.stunt), word(B.blitzes, set.blitz), word(B.covers, set.cover)]
+    .filter(Boolean).join(' ');
+  const allowed = set => ((byId(B.blitzes, set.blitz) || {}).not || []).indexOf(set.cover) < 0;
+
+  // Every row of the defense screen: { id, part, text, set (what it starts with), trips }.
+  const rows = {
+    cover: B.covers.map(c => ({ id: 'cover-' + c.id, part: 'cover', text: c.text, trips: !!c.trips, set: Object.assign({}, B.base, { cover: c.id }) })),
+    front: B.fronts.map(f => ({ id: 'base-' + f.id, part: 'front', text: word(B.fronts, f.id), set: Object.assign({}, B.base, { front: f.id }) })),
+    stunt: B.stunts.map(s => ({ id: 'stunt-' + s.id, part: 'stunt', text: word(B.stunts, s.id), set: Object.assign({}, B.base, { front: s.front, stunt: s.id }) })),
+    blitz: B.blitzes.map(b => ({ id: 'blitz-' + b.id, part: 'blitz', text: word(B.blitzes, b.id),
+      set: Object.assign({}, B.base, { blitz: b.id }, b.front ? { front: b.front } : null, b.stunt ? { stunt: b.stunt } : null) }))
+  };
+  const names = {
+    cover: B.covers.filter(c => !c.trips), front: B.fronts, stunt: B.stunts, blitz: B.blitzes
+  };
+  // Choices of one picker: [{ id, text }].
+  const choices = part => names[part].map(x => ({ id: x.id, text: word(names[part], x.id) }));
+
   E.defenseBook = {
-    calls: B.calls, looks: B.looks, covers: B.covers, lookFor, positions: B.order,
+    looks: B.looks, look: trips => (trips ? B.tripsLook : B.look), base: B.base, rows, choices, callText, allowed, lookFor,
+    isMan: cover => !!(byId(B.covers, cover) || {}).man,
+    positions: B.order,
     label: id => B.labels[id] || id,
     kind: id => B.kinds[id],
     isBox: id => B.box.indexOf(id) >= 0,

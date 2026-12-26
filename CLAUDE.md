@@ -59,7 +59,7 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
   `rules/run.js`, `pass.js` — concept rules (`PB.engine.rules[name]`), `rules/line.js` — OL jobs + block targets.
 - Varsity's own defense (4-4, for the defenders to learn; separate from the grey 4-3 the offense is drawn against):
   `data/defense-book.js` (calls, fronts, stunts, zones, looks), `data/defense-strings.js`, `rules/defense.js` =
-  `PB.engine.defenseBook`. Screen `js/defense.js` (`#/defense` = COVERAGE list, `#/defense/<cover>/<play id>`), quiz `js/defense-quiz.js`; hidden for teams without a book.
+  `PB.engine.defenseBook`. Screen `js/defense.js` (`#/defense` = list, `#/defense/<row>/<play id>`), quiz `js/defense-quiz.js`; hidden for teams without a book.
 - `teams/jv/` — the JV team (5v5 flag, ages 10–14, `?team=jv`): Q, S (snapper), X, Y, Z vs C, C (ids CL / CR), SS, FS, R.
   No linemen, no box view, no blocking. `data/` = formations, routes (shapes in yards, `routeQuiz`, timing), defense
   (MAN / 2-2 / HETS: alignment 7 yd, zones as ellipses), calls (one route per player), strings, glossary;
@@ -115,17 +115,20 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
   `line.js` only interprets them — no per-call code. A QB read (`read`) is marked "unblocked (read)" in red.
 
 ## Defense book (varsity)
-- A call = front + stunt + blitz + cover, like the coach calls it. A new call is one line in `calls`.
-- RE / RC always over the offense's left, LE / LC over its right. T, J, S = strong side, N, M, W = weak side.
-  Strong side = tight end side; against trips the side of the three receivers.
+- A defense = `{ front, stunt, blitz, cover }` ('' = none), all freely combined (`blitzes[].not` = the exceptions).
+  A new front / stunt / blitz / cover is one entry in `data/defense-book.js`; never write a combination by hand.
+- The screen lists three rows: COVERAGE, BASE (fronts), STUNTS (line stunts + blitzes). Each opens clean and the player
+  adds the rest with the pickers (offensive play, cover, base, stunt, blitz). Without a cover only the box plays.
+- RC always over the offense's left, LC over its right. SE (strong end), T, J, S = strong side, WE (weak end), N, M, W = weak
+  side. Strong side = tight end side; against trips the side of the three receivers.
 - Trips (TRIPS and TREY): the cover becomes STUBBY and every blitz is off; the front and the line stunt stay.
-- `covers` = the list players see (COVER 1, COVER 3, STUBBY); each offers its calls as stunts. A cover opens without
-  an offense; picking an offensive play draws both together (`build(..., { play })`). Only plays whose formation AND
-  personnel have a look are offered (`lookFor`), so Green / Black wait for drawings.
+- COVER 1: S spies the QB; when somebody else blitzes, S takes over his man. COVER 3: whoever does not blitz shares the short zones.
+- Only offensive plays whose formation AND personnel have a look are offered (`lookFor`), so Green / Black wait for drawings.
 - The offense's blocks are written against its own 4-3; on the cover screen each block moves to the nearest 4-4 defender
   (drawing only). The defense lines up on the formation as called; a man defender goes to his man after motion.
-- The inside linebackers' gaps are computed: the gap the line leaves open on their side. Never write them per call.
-- Not in the drawings, so not built: formations with F (Green / Black), COVER 1 without the SAM blitz.
+- The linebackers' gaps are computed: the four gaps the line leaves open, strong side to weak side = J, S, M, W (S and J
+  swap against TWINS). In STACK the T and N have two gaps ('AB') and the linebacker behind takes the open one.
+- Not in the drawings, so not built: formations with F (Green / Black), DOUBLE RAM with COVER 1.
 - `tests/defense.html` must say PASS.
 
 ## Assignment texts

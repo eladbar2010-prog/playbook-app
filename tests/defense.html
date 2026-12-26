@@ -18,47 +18,61 @@
   const PB = window.PB, B = PB.engine.defenseBook, fails = [];
   let n = 0;
   const check = (ok, msg) => { n++; if (!ok) fails.push(msg); };
-  if (B) B.calls.forEach(c => B.looks.forEach(l => PB.defense.sides.forEach(side => {
-    const at = c.text + ' vs ' + l.id + ' ' + side;
-    let p; try { p = B.build(c.id, l.id, side); } catch (e) { check(false, at + ': ' + e.message); return; }
+  // Every base x stunt x blitz x cover that may go together.
+  const sets = [], opts = part => B.choices(part).map(c => c.id);
+  if (B) opts('front').forEach(front => [''].concat(opts('stunt')).forEach(stunt => [''].concat(opts('blitz')).forEach(blitz => [''].concat(opts('cover')).forEach(cover => {
+    const set = { front, stunt, blitz, cover };
+    if (B.allowed(set)) sets.push(set);
+  }))));
+  let turn = 0;
+  sets.forEach(set => B.looks.forEach(l => PB.defense.sides.forEach(side => {
+    const at = B.callText(set) + ' vs ' + l.id + ' ' + side;
+    const full = turn++ % 7 === 0; // texts and quiz answers: every 7th (slow)
+    let p; try { p = B.build(set, l.id, side); } catch (e) { check(false, at + ': ' + e.message); return; }
     const ids = p.defOrder;
     check(ids.length === 11 && ids.every(id => p.defense[id] && p.jobs[id]), at + ': 11 defenders with a job');
     ids.forEach((a, i) => ids.slice(i + 1).forEach(b => check(Math.hypot(p.defense[a].x - p.defense[b].x, p.defense[a].y - p.defense[b].y) >= 2, at + ': overlap ' + a + ' ' + b)));
-    ids.forEach(id => { check(Math.abs(p.defense[id].x) < 25.5, at + ': off the field ' + id); check(p.defPaths[id], at + ': no path ' + id); });
-    // One man per gap (line, blitz, run jobs); all six inside gaps are covered.
+    ids.forEach(id => { check(Math.abs(p.defense[id].x) < 25.5, at + ': off the field ' + id); check(p.defPaths[id] || (!p.cover && B.kind(id) === 'db'), at + ': no path ' + id); });
+    // One man per gap (line, blitz, run jobs); all six inside gaps are covered. A two-gap lineman has A and B.
     const gaps = [];
-    ids.forEach(id => { const a = p.jobs[id].all || p.jobs[id].run; if (a && a.params && a.params.gap) gaps.push(a.params.side + a.params.gap); });
+    ids.forEach(id => {
+      const a = p.jobs[id].all || p.jobs[id].run;
+      if (a && a.key === 'dj.two') gaps.push(a.params.side + '@gap.A', a.params.side + '@gap.B');
+      else if (a && a.params && a.params.gap) gaps.push(a.params.side + a.params.gap);
+    });
     check(new Set(gaps).size === gaps.length, at + ': two men in one gap');
     ['strong', 'weak'].forEach(s => ['A', 'B', 'C'].forEach(g => check(gaps.includes('@dside.' + s + '@gap.' + g), at + ': open gap ' + s + ' ' + g)));
     check(new Set(p.zones.map(z => z.x + ',' + z.y)).size === p.zones.length, at + ': two men in one zone');
     // Every eligible player has a man in man coverage.
-    if (p.cover === 'C1') check(new Set(ids.map(id => (p.jobs[id].pass || {}).params).filter(x => x && x.who).map(x => x.who)).size === 4, at + ': receivers covered');
-    check(!p.trips || (p.cover === 'STUBBY' && !p.blitz), at + ': trips rule');
-    PB.i18n.languages.forEach(lang => {
+    if (p.cover === 'C1') check(new Set(ids.map(id => (p.jobs[id].pass || {}).params).filter(x => x && x.who).map(x => x.who)).size === 4 && ids.filter(id => (p.jobs[id].pass || {}).key === 'dp.manT').length === 1, at + ': receivers and the back covered');
+    if (p.cover === 'C1') check(ids.filter(id => (p.jobs[id].pass || {}).key === 'dp.spy').length === (set.blitz ? 0 : 1), at + ': spy');
+    check(!p.trips || (p.cover === (set.cover ? 'STUBBY' : '') && !p.blitz.length), at + ': trips rule');
+    if (full) PB.i18n.languages.forEach(lang => {
       PB.i18n.setLang(lang, false);
       ids.forEach(id => {
         const j = p.jobs[id];
         [j.all, j.run, j.pass].filter(Boolean).forEach(a => check(PB.i18n.has(a.key, lang), at + ': missing text ' + a.key + ' ' + lang));
         check(!/[{}]|undefined|dside|dscreen/.test(PB.defense.jobText(j)), at + ': bad text ' + id + ' ' + PB.defense.jobText(j));
+        if (!p.cover) return;
         const all = [PB.defense.jobText(j)].concat(PB.defenseQuiz.wrongJobs(p, id).map(PB.defense.jobText));
         check(all.length === 4 && new Set(all).size === 4, at + ': answers for ' + id + ' ' + lang + ': ' + all.length);
       });
     });
   })));
-  // Every cover with every stunt it offers, against every offensive play it can be drawn with.
+  // Every defense against every offensive play it can be drawn with.
   if (B) {
     const off = PB.data.calls.map(e => PB.engine.buildPlay(e)).map(play => ({ play, at: B.lookFor(play) })).filter(o => o.at);
     check(off.length > 0, 'no offensive play to pick');
-    B.covers.forEach(cv => cv.calls.forEach(id => off.filter(o => !cv.trips || o.at.trips).forEach(({ play, at }) => {
-      const name = cv.text + ' ' + id + ' vs ' + play.call;
-      let p; try { p = B.build(id, at.look, at.side, { play }); } catch (e) { check(false, name + ': ' + e.message); return; }
-      check(p.cover === 'STUBBY' ? at.trips : !cv.trips, name + ': cover ' + p.cover);
+    sets.forEach(set => off.forEach(({ play, at }) => {
+      const name = B.callText(set) + ' vs ' + play.call;
+      let p; try { p = B.build(set, at.look, at.side, { play }); } catch (e) { check(false, name + ': ' + e.message); return; }
+      check(p.cover === (at.trips && set.cover ? 'STUBBY' : set.cover), name + ': cover ' + p.cover);
       check(p.order.length === 11 && p.defOrder.length === 11, name + ': 22 players');
       Object.values(p.paths).concat(Object.values(p.defPaths), p.motion || []).forEach(x => x.pts.forEach(q =>
         check(Math.abs(q.x) < 26.7 && q.y > -12 && q.y < 32 && isFinite(q.x + q.y), name + ': path off the field ' + q.x + ',' + q.y)));
       p.defOrder.forEach(a => p.order.forEach(b => check(Math.hypot(p.defense[a].x - p.players[b].x, p.defense[a].y - p.players[b].y) > .9, name + ': ' + a + ' on ' + b)));
       Object.values(p.jobs).forEach(j => [j.all, j.pass].forEach(a => a && a.params && a.params.who && check(p.players[a.params.who], name + ': covers nobody')));
-    })));
+    }));
   }
   document.getElementById('out').textContent = fails.length ? 'FAIL (' + fails.length + ' of ' + n + ')' : 'PASS (' + n + ' checks)';
   document.getElementById('log').textContent = fails.slice(0, 40).join('\n');

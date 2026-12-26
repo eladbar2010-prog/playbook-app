@@ -11,6 +11,16 @@
   const TYPES = ['spot', 'job'];
   const TOL = { dl: 2, lb: 3, db: 4 };   // yards, by kind of player: a lineman's spot is exact, a safety's is not
 
+  // A random call: any base and cover, sometimes a stunt, sometimes a blitz.
+  function randomCall() {
+    const any = part => U.pick(BOOK.choices(part)).id;
+    let set;
+    do {
+      set = { front: any('front'), stunt: Math.random() < 0.5 ? any('stunt') : '', blitz: Math.random() < 0.35 ? any('blitz') : '', cover: any('cover') };
+    } while (!BOOK.allowed(set));
+    return set;
+  }
+
   const st = { phase: 'setup', pos: '', type: 'mix', n: 0, score: 0, q: null, last: '' };
   let root = null, field = null;
 
@@ -27,25 +37,29 @@
       if (!j || (clash(p) && !j.all)) return;
       if (!same(j, right) && !out.some(o => same(o, j))) out.push(j);
     };
-    if (play.trips) add(BOOK.build(play.id, play.look, play.side, { raw: true }), pos);
+    if (play.trips) add(BOOK.build(play.set, play.look, play.side, { raw: true }), pos);
     const first = out.length;
     const mates = p => p.defOrder.filter(id => BOOK.kind(id) === BOOK.kind(pos) && id !== pos);
     U.shuffle(mates(play)).forEach(id => add(play, id));
     if (out.length < 3 + first) {
-      BOOK.calls.forEach(c => PB.defense.sides.forEach(s => { const p = BOOK.build(c.id, play.look, s, { raw: true }); add(p, pos); mates(p).forEach(id => add(p, id)); }));
+      // Same position / kind with every base, stunt and blitz next to this cover, on both sides.
+      ['front', 'stunt', 'blitz', 'cover'].forEach(part => BOOK.choices(part).forEach(c => {
+        const set = Object.assign({}, play.set, { [part]: c.id });
+        if (BOOK.allowed(set)) PB.defense.sides.forEach(s => { const p = BOOK.build(set, play.look, s, { raw: true }); add(p, pos); mates(p).forEach(id => add(p, id)); });
+      }));
     }
     return out.slice(0, first).concat(U.shuffle(out.slice(first))).slice(0, 3);
   }
 
   function next() {
     if (st.n >= LENGTH) { st.phase = 'summary'; st.q = null; draw(); return; }
-    let call, look, side, key;
+    let set, look, side, key;
     do {
-      call = U.pick(BOOK.calls); look = U.pick(BOOK.looks); side = U.pick(PB.defense.sides);
-      key = call.id + look.id + side;
+      set = randomCall(); look = U.pick(BOOK.looks); side = U.pick(PB.defense.sides);
+      key = BOOK.callText(set) + look.id + side;
     } while (key === st.last);
     st.last = key;
-    const play = BOOK.build(call.id, look.id, side);
+    const play = BOOK.build(set, look.id, side);
     const type = st.type === 'mix' ? U.pick(TYPES) : st.type;
     st.q = { type, play, result: null, detail: '' };
     if (type === 'job') {

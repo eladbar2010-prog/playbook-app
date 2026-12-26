@@ -1,6 +1,6 @@
 /* Screens, navigation and state.
  * Routes: #/ (home), #/play/<id>, #/quiz, #/glossary, #/profile (js/profile-ui.js),
- *         #/defense, #/defense/<cover>/<play>, #/defense/quiz (js/defense.js, js/defense-quiz.js)
+ *         #/defense, #/defense/<row>/<play>, #/defense/quiz (js/defense.js, js/defense-quiz.js)
  * The quiz lives in js/quiz/, the glossary in js/glossary.js.
  */
 (function (PB) {
