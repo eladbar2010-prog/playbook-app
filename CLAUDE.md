@@ -126,7 +126,8 @@ Mobile-first web app for learning the offensive playbook. Plain HTML/CSS/vanilla
 - RC always over the offense's left, LC over its right. SE (strong end), T, J, S = strong side, WE (weak end), N, M, W = weak
   side. Strong side = tight end side; against trips the side of the three receivers.
 - Trips (TRIPS and TREY): the cover becomes STUBBY and every blitz is off; the front and the line stunt stay.
-- COVER 1: S spies the QB; when somebody else blitzes, S takes over his man. COVER 3: whoever does not blitz shares the short zones.
+- COVER 1: S (strong) and M (weak) drop to the hooks and take the T when he goes out to their side. J / W blitz → S / M
+  takes his man; one of the two left = short middle + the T on both sides. COVER 3: whoever does not blitz shares the short zones.
 - Only offensive plays whose formation AND personnel have a look are offered (`lookFor`), so Green / Black wait for drawings.
 - The offense's blocks are written against its own 4-3; on the cover screen each block moves to the nearest 4-4 defender
   (drawing only). The defense lines up on the formation as called; a man defender goes to his man after motion.

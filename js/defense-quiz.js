@@ -26,6 +26,11 @@
 
   const same = (a, b) => PB.defense.jobText(a) === PB.defense.jobText(b);
 
+  // The same zone with a small extra in another cover (pass.like) is too close to be a wrong answer.
+  const zoneOf = a => (a ? (a.like || a.key) + ((a.params || {}).side || '') : '');
+  const text = a => (a ? t(a.key, a.params) : '');
+  const close = (a, b) => !!a.pass && !!b.pass && (a.pass.like || b.pass.like) && zoneOf(a.pass) === zoneOf(b.pass) && text(a.run) === text(b.run);
+
   /* Wrong answers: jobs of other defenders of the same kind in this play first (and, against trips, the job
    * he would have had without the trips rule), then the same position / kind in other calls and formations.
    * Man rules of COVER 1 and STUBBY look alike, so one is never offered as wrong against the other. */
@@ -34,7 +39,7 @@
     const clash = p => p.cover !== play.cover && p.cover !== 'C3' && play.cover !== 'C3';
     const add = (p, id) => {
       const j = p.jobs[id];
-      if (!j || (clash(p) && !j.all)) return;
+      if (!j || (clash(p) && !j.all) || close(j, right)) return;
       if (!same(j, right) && !out.some(o => same(o, j))) out.push(j);
     };
     if (play.trips) add(BOOK.build(play.set, play.look, play.side, { raw: true }), pos);
