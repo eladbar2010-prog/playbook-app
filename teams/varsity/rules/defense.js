@@ -138,10 +138,11 @@
         else { zone(id, 'hook', s); pass(id, 'dp.hook', where(s)); }
       });
     } else if (cover === 'C1') {
-      // Who has whom: J / W the second receiver on their side, M the back, S free: he spies the QB.
-      // When one of them blitzes, S takes over (for W: M goes out to the receiver and S takes the back).
+      // J / W have the second receiver on their side. S and M drop to the hooks, each on his own side; when the
+      // back goes out, the one on that side takes him. When J / W blitzes, S / M takes over his man.
+      // One of the two left (any blitz): he has the short middle, and the back on both sides.
       const out = blitz[0];
-      const has = { strong: out === 'J' ? 'S' : 'J', weak: out === 'W' ? 'M' : 'W', back: out === 'M' || out === 'W' ? 'S' : 'M' };
+      const has = { strong: out === 'J' ? 'S' : 'J', weak: out === 'W' ? 'M' : 'W' };
       [[k, has.strong], [-k, has.weak]].forEach(([s, lb]) => {
         [cornerOf(s), lb].forEach((id, i) => {
           const who = recs(s)[i];
@@ -150,8 +151,13 @@
           pass(id, 'dp.man', { who }, i > 0);
         });
       });
-      man(has.back, 'T'); pass(has.back, 'dp.manT');
-      if (!out) { path('S', [K.pt(D.S.x * 0.4, 3.4)], 0, 0.4); pass('S', 'dp.spy'); }
+      const hooks = [['S', k], ['M', -k]].filter(([id]) => id !== out && id !== has.strong && id !== has.weak);
+      hooks.forEach(([id, s]) => {
+        const two = hooks.length === 2;
+        zone(id, two ? 'hook' : 'middle', two ? s : 1);
+        pass(id, two ? 'dp.hookBack' : 'dp.middleBack', two ? where(s) : null);
+        jobs[id].pass.like = two ? 'dp.hook' : 'dp.middle'; // the same zone in COVER 3: never a wrong answer in the quiz
+      });
       zone('FS', 'deepMid', 1); pass('FS', 'dp.free', null, false);
     } else { // STUBBY, against trips
       const r = recs(k), lone = recs(-k)[0];

@@ -44,8 +44,13 @@
     ['strong', 'weak'].forEach(s => ['A', 'B', 'C'].forEach(g => check(gaps.includes('@dside.' + s + '@gap.' + g), at + ': open gap ' + s + ' ' + g)));
     check(new Set(p.zones.map(z => z.x + ',' + z.y)).size === p.zones.length, at + ': two men in one zone');
     // Every eligible player has a man in man coverage.
-    if (p.cover === 'C1') check(new Set(ids.map(id => (p.jobs[id].pass || {}).params).filter(x => x && x.who).map(x => x.who)).size === 4 && ids.filter(id => (p.jobs[id].pass || {}).key === 'dp.manT').length === 1, at + ': receivers and the back covered');
-    if (p.cover === 'C1') check(ids.filter(id => (p.jobs[id].pass || {}).key === 'dp.spy').length === (set.blitz ? 0 : 1), at + ': spy');
+    if (p.cover === 'C1') check(new Set(ids.map(id => (p.jobs[id].pass || {}).params).filter(x => x && x.who).map(x => x.who)).size === 4, at + ': receivers covered');
+    // COVER 1: S strong hook + M weak hook; with a blitz one man has the middle and the back.
+    if (p.cover === 'C1') {
+      const by = key => ids.filter(id => (p.jobs[id].pass || {}).key === key);
+      check(by('dp.hookBack').join() === (set.blitz ? '' : 'S,M') && by('dp.middleBack').length === (set.blitz ? 1 : 0), at + ': who has the back');
+      if (!set.blitz) check(p.jobs.S.pass.params.side === '@dside.strong' && p.jobs.M.pass.params.side === '@dside.weak', at + ': hook sides');
+    }
     check(!p.trips || (p.cover === (set.cover ? 'STUBBY' : '') && !p.blitz.length), at + ': trips rule');
     if (full) PB.i18n.languages.forEach(lang => {
       PB.i18n.setLang(lang, false);
